@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react'
 
-// ✅ type User ตรงกับ field ที่ Spring Boot ส่งกลับมา
+// ✅ เพิ่ม shopId ที่หายไป — สำคัญมาก! ทุกหน้าใช้ user.shopId
 export interface User {
   id: number
   name: string
@@ -13,6 +13,7 @@ export interface User {
   address?: string
   shopName?: string
   shopSlug?: string
+  shopId?: number   // ✅ เพิ่มตรงนี้
 }
 
 interface AuthContextType {
@@ -28,16 +29,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    // ✅ อ่าน user จาก localStorage ที่หน้า login เซฟไว้หลัง Spring Boot ตอบกลับ
-    const savedUser = localStorage.getItem('currentUser')
-    if (savedUser) {
-      try {
-        setUser(JSON.parse(savedUser))
-      } catch {
-        localStorage.removeItem('currentUser')
+    try {
+      const savedUser = localStorage.getItem('currentUser')
+      if (savedUser) {
+        const parsed = JSON.parse(savedUser)
+        setUser(parsed)
       }
+    } catch {
+      localStorage.removeItem('currentUser')
+    } finally {
+      // ✅ isLoading = false หลังจาก read localStorage เสร็จเสมอ
+      setIsLoading(false)
     }
-    setIsLoading(false)
   }, [])
 
   const logout = () => {

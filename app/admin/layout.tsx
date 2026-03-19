@@ -1,23 +1,28 @@
 'use client'
 
 import { useEffect } from 'react'
-import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth-context'
 import { AdminSidebar } from '@/components/admin-sidebar'
 
-export default function AdminLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth()
-  const router = useRouter()
 
   useEffect(() => {
-    if (!isLoading && (!user || user.role !== 'admin')) {
-      router.push('/')
+    if (isLoading) return
+    // ✅ เปลี่ยนจาก router.push → window.location.href
+    if (!user || user.role?.toLowerCase() !== 'admin') {
+      window.location.href = '/'
     }
-  }, [user, isLoading, router])
+  }, [user, isLoading])
+
+  useEffect(() => {
+  if (isLoading) return
+  console.log('🔐 Guard check — user:', user, 'role:', user?.role)
+  if (!user || user.role?.toLowerCase() !== 'admin') {
+    console.log('🚫 ไม่ผ่าน Guard → redirect')
+    window.location.href = '/'
+  }
+}, [user, isLoading])
 
   if (isLoading) {
     return (
@@ -27,7 +32,7 @@ export default function AdminLayout({
     )
   }
 
-  if (!user || user.role !== 'admin') {
+  if (!user || user.role?.toLowerCase() !== 'admin') {
     return null
   }
 

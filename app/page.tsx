@@ -18,7 +18,6 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [showNotification, setShowNotification] = useState(false)
 
-  // ✅ ข้อมูลจริงจาก API
   const [stats, setStats] = useState({ totalResellers: 0, totalOrders: 0, totalSales: 0 })
   const [latestOrder, setLatestOrder] = useState<{
     customerName: string; totalAmount: number; resellerProfit: number; orderNumber: string
@@ -31,7 +30,6 @@ export default function LoginPage() {
     return () => clearTimeout(timer)
   }, [])
 
-  // ✅ ดึงสถิติจริงจาก Backend
   useEffect(() => {
     const fetchStats = async () => {
       try {
@@ -60,7 +58,7 @@ export default function LoginPage() {
           }
         }
       } catch {
-        // ถ้าดึงไม่ได้ ใช้ค่า default เงียบๆ
+        // ใช้ค่า default เงียบๆ ถ้า backend ไม่พร้อม
       }
     }
     fetchStats()
@@ -75,6 +73,8 @@ export default function LoginPage() {
     return `฿${n}`
   }
 
+  // ✅ แก้แล้ว: ใช้ window.location.href แทน router.push
+  // เพื่อให้ auth-context อ่าน localStorage ใหม่สมบูรณ์
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
@@ -87,17 +87,27 @@ export default function LoginPage() {
       })
       if (res.ok) {
         const user = await res.json()
+
+        // บันทึก user ลง localStorage ก่อน
         localStorage.setItem('currentUser', JSON.stringify(user))
+
+        // ✅ ใช้ window.location.href — force reload หน้าใหม่
+        // ทำให้ auth-context อ่าน localStorage ได้สมบูรณ์ ไม่ต้องรีหลายรอบ
         const role = user.role?.toLowerCase() ?? ''
-        if (role === 'admin') router.push('/admin/dashboard')
-        else if (role === 'reseller') router.push('/reseller/dashboard')
-        else setError(`เข้าสู่ระบบสำเร็จ แต่ไม่พบสิทธิ์ (Role: ${user.role})`)
+        if (role === 'admin') {
+          window.location.href = '/admin/dashboard'
+        } else if (role === 'reseller') {
+          window.location.href = '/reseller/dashboard'
+        } else {
+          setError(`เข้าสู่ระบบสำเร็จ แต่ไม่พบสิทธิ์ (Role: ${user.role})`)
+          setIsLoading(false)
+        }
       } else {
         setError(await res.text() || 'อีเมลหรือรหัสผ่านไม่ถูกต้อง')
+        setIsLoading(false)
       }
     } catch {
       setError('ไม่สามารถเชื่อมต่อฐานข้อมูลได้ กรุณาตรวจสอบว่าเปิด Spring Boot แล้ว')
-    } finally {
       setIsLoading(false)
     }
   }
@@ -116,7 +126,6 @@ export default function LoginPage() {
         <div className="absolute bottom-32 right-16 w-96 h-96 bg-pink-200/40 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
         <div className="absolute top-1/2 left-1/3 w-48 h-48 bg-purple-200/30 rounded-full blur-2xl animate-pulse" style={{ animationDelay: '2s' }} />
 
-        {/* Logo */}
         <div className="relative z-10">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-14 h-14 bg-gradient-to-br from-sky-400 via-pink-400 to-purple-400 rounded-2xl flex items-center justify-center shadow-lg shadow-pink-200/50">
@@ -129,7 +138,6 @@ export default function LoginPage() {
           </p>
         </div>
 
-        {/* Hero + Cards */}
         <div className="relative z-10 space-y-8">
           <div className="space-y-4">
             <h1 className="text-5xl font-bold text-gray-800 leading-tight">
@@ -143,7 +151,6 @@ export default function LoginPage() {
           </div>
 
           <div className="space-y-4 max-w-sm">
-            {/* ✅ Card 1: ออเดอร์ล่าสุดจริง */}
             <div className={`transform transition-all duration-500 ${showNotification ? 'translate-x-0 opacity-100' : '-translate-x-10 opacity-0'}`}>
               <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-4 shadow-xl shadow-pink-100/50 border border-white/50">
                 <div className="flex items-start gap-3">
@@ -168,7 +175,6 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {/* ✅ Card 2: ยอดขายรวมจริง */}
             <div className={`transform transition-all duration-500 delay-300 ${showNotification ? 'translate-x-0 opacity-100' : '-translate-x-10 opacity-0'}`}>
               <div className="bg-gradient-to-r from-pink-500 to-purple-500 rounded-2xl p-4 shadow-xl shadow-pink-200/50">
                 <div className="flex items-center gap-2 text-white/80 mb-2">
@@ -185,7 +191,6 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {/* ✅ Card 3: จำนวนตัวแทนจริง */}
             <div className={`transform transition-all duration-500 delay-500 ${showNotification ? 'translate-x-0 opacity-100' : '-translate-x-10 opacity-0'}`}>
               <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-4 shadow-lg border border-white/50 flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -206,7 +211,6 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* ✅ Stats ล่าง: ข้อมูลจริง */}
         <div className="relative z-10 flex gap-8">
           <div className="text-center">
             <p className="text-3xl font-bold text-sky-600">{stats.totalResellers}+</p>
@@ -223,7 +227,7 @@ export default function LoginPage() {
         </div>
       </div>
 
-      {/* ===== Right Side - Login Form ===== */}
+      {/* ===== Right Side ===== */}
       <div className="flex-1 flex items-center justify-center p-8 bg-gradient-to-br from-sky-50 via-white to-pink-50">
         <div className="w-full max-w-md">
           <div className="lg:hidden flex items-center justify-center gap-2 mb-8">
@@ -242,7 +246,6 @@ export default function LoginPage() {
               <p className="text-gray-500 mb-6">เข้าสู่ระบบเพื่อจัดการร้านของคุณ</p>
             </div>
 
-            {/* ปุ่มทดสอบ */}
             <div className="bg-gradient-to-r from-sky-50 to-pink-50 rounded-2xl p-4 mb-6 border border-sky-100/50">
               <p className="text-sm font-medium text-gray-700 mb-3 flex items-center gap-2">
                 <Zap className="w-4 h-4 text-amber-500" /> บัญชีทดสอบ (อิงจาก Database)
@@ -278,7 +281,7 @@ export default function LoginPage() {
               {error && <div className="bg-red-50 text-red-600 text-sm p-3 rounded-xl border border-red-100">{error}</div>}
               <Button type="submit" disabled={isLoading} className="w-full h-12 bg-gradient-to-r from-sky-500 via-pink-500 to-purple-500 hover:from-sky-600 hover:via-pink-600 hover:to-purple-600 text-white font-medium text-base rounded-xl shadow-lg shadow-pink-200/50">
                 {isLoading
-                  ? <span className="flex items-center gap-2"><span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />กำลังตรวจสอบ...</span>
+                  ? <span className="flex items-center gap-2"><span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />กำลังเข้าสู่ระบบ...</span>
                   : <span className="flex items-center gap-2">เข้าสู่ระบบ <ArrowRight className="w-5 h-5" /></span>}
               </Button>
             </form>

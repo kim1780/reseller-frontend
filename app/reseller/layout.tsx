@@ -1,23 +1,19 @@
 'use client'
 
 import { useEffect } from 'react'
-import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth-context'
 import { ResellerSidebar } from '@/components/reseller-sidebar'
 
-export default function ResellerLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function ResellerLayout({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth()
-  const router = useRouter()
 
   useEffect(() => {
-    if (!isLoading && (!user || user.role !== 'reseller')) {
-      router.push('/')
+    if (isLoading) return
+    // ✅ เปลี่ยนจาก router.push → window.location.href
+    if (!user || user.role?.toLowerCase() !== 'reseller') {
+      window.location.href = '/'
     }
-  }, [user, isLoading, router])
+  }, [user, isLoading])
 
   if (isLoading) {
     return (
@@ -27,7 +23,7 @@ export default function ResellerLayout({
     )
   }
 
-  if (!user || user.role !== 'reseller') {
+  if (!user || user.role?.toLowerCase() !== 'reseller') {
     return null
   }
 

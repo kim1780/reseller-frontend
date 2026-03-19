@@ -6,18 +6,17 @@ import { api } from '@/lib/api'
 
 interface OrderData { orderNumber: string; customerName: string; status: string; totalAmount: number; quantity: number }
 
-// ✅ ใหม่ — ครอบคลุมทุก status จาก DB ทั้งไทยและอังกฤษ
 const STATUS_MAP: Record<string, { label: string; color: string; bg: string; border: string; icon: string; step: number }> = {
-  // ภาษาไทย (จาก CustomerController)
+  // ภาษาไทย
   'รอชำระเงิน':  { label: 'รอชำระเงิน',  color: '#d97706', bg: 'rgba(254,243,199,0.9)', border: '#fde68a', icon: '⏳', step: 1 },
   'รอดำเนินการ': { label: 'รอดำเนินการ', color: '#2563eb', bg: 'rgba(219,234,254,0.9)', border: '#bfdbfe', icon: '📦', step: 2 },
   'กำลังจัดส่ง': { label: 'กำลังจัดส่ง', color: '#7c3aed', bg: 'rgba(237,233,254,0.9)', border: '#c4b5fd', icon: '🚚', step: 3 },
   'จัดส่งแล้ว':  { label: 'จัดส่งแล้ว',  color: '#059669', bg: 'rgba(209,250,229,0.9)', border: '#6ee7b7', icon: '✅', step: 4 },
-  // ภาษาอังกฤษ (จาก ResellerProductController และ AdminService)
+  // ✅ ภาษาอังกฤษ (สถานะที่ Admin ส่งมา)
   'pending':   { label: 'รอดำเนินการ', color: '#d97706', bg: 'rgba(254,243,199,0.9)', border: '#fde68a', icon: '⏳', step: 1 },
   'confirmed': { label: 'ยืนยันแล้ว',  color: '#2563eb', bg: 'rgba(219,234,254,0.9)', border: '#bfdbfe', icon: '📦', step: 2 },
   'shipped':   { label: 'กำลังจัดส่ง', color: '#7c3aed', bg: 'rgba(237,233,254,0.9)', border: '#c4b5fd', icon: '🚚', step: 3 },
-  'completed': { label: 'สำเร็จ',       color: '#059669', bg: 'rgba(209,250,229,0.9)', border: '#6ee7b7', icon: '✅', step: 4 },
+  'completed': { label: 'จัดส่งสำเร็จแล้ว',  color: '#059669', bg: 'rgba(209,250,229,0.9)', border: '#6ee7b7', icon: '✅', step: 4 },
 }
 
 const S: Record<string, React.CSSProperties> = {
