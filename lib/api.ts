@@ -135,3 +135,34 @@ export async function trackCustomerOrder(orderNumber: string) {
   if (!response.ok) throw new Error(await response.json().then(res => res.message));
   return response.json();
 }
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'
+
+export const api = {
+  getShop: async (slug: string) => {
+    const res = await fetch(`${BASE_URL}/api/customer/shops/${slug}`, { cache: 'no-store' })
+    if (!res.ok) throw new Error((await res.json()).message || 'ไม่พบร้านค้า')
+    return res.json()
+  },
+  checkout: async (slug: string, body: any) => {
+    const res = await fetch(`${BASE_URL}/api/customer/shops/${slug}/checkout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message || 'เกิดข้อผิดพลาด')
+    return data
+  },
+  payOrder: async (orderNumber: string) => {
+    const res = await fetch(`${BASE_URL}/api/customer/orders/${orderNumber}/pay`, { method: 'POST' })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message || 'เกิดข้อผิดพลาด')
+    return data
+  },
+  trackOrder: async (orderNumber: string) => {
+    const res = await fetch(`${BASE_URL}/api/customer/track-order/${orderNumber}`, { cache: 'no-store' })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message || 'ไม่พบออเดอร์')
+    return data
+  },
+}

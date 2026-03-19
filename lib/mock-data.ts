@@ -201,152 +201,19 @@ export const mockResellerProducts: ResellerProduct[] = [
 ]
 
 // Mock Orders
-export const mockOrders: Order[] = [
-  {
-    id: 'order-1',
-    orderNumber: 'ORD-2024-001',
-    resellerId: 'reseller-1',
-    customerName: 'คุณวิชัย',
-    customerPhone: '081-234-5678',
-    customerAddress: '123 ถ.สุขุมวิท กทม. 10110',
-    items: [
-      { productId: 'prod-1', productName: 'เสื้อยืด Basic Cotton', quantity: 2, unitPrice: 350, costPrice: 150 },
-    ],
-    totalAmount: 700,
-    resellerProfit: 400,
-    adminRevenue: 300,
-    status: 'delivered',
-    paymentStatus: 'paid',
-    createdAt: '2024-03-01T10:00:00',
-    updatedAt: '2024-03-03T14:00:00',
-  },
-  {
-    id: 'order-2',
-    orderNumber: 'ORD-2024-002',
-    resellerId: 'reseller-1',
-    customerName: 'คุณสมหญิง',
-    customerPhone: '089-876-5432',
-    customerAddress: '456 ถ.รัชดา กทม. 10400',
-    items: [
-      { productId: 'prod-2', productName: 'กางเกงขาสั้น Sport', quantity: 1, unitPrice: 299, costPrice: 120 },
-      { productId: 'prod-3', productName: 'หมวกแก๊ป Premium', quantity: 1, unitPrice: 250, costPrice: 80 },
-    ],
-    totalAmount: 549,
-    resellerProfit: 349,
-    adminRevenue: 200,
-    status: 'shipped',
-    paymentStatus: 'paid',
-    createdAt: '2024-03-10T14:30:00',
-    updatedAt: '2024-03-11T09:00:00',
-  },
-  {
-    id: 'order-3',
-    orderNumber: 'ORD-2024-003',
-    resellerId: 'reseller-2',
-    customerName: 'คุณประภา',
-    customerPhone: '082-345-6789',
-    customerAddress: '789 ถ.พหลโยธิน กทม. 10900',
-    items: [
-      { productId: 'prod-5', productName: 'รองเท้าผ้าใบ Classic', quantity: 1, unitPrice: 799, costPrice: 350 },
-    ],
-    totalAmount: 799,
-    resellerProfit: 449,
-    adminRevenue: 350,
-    status: 'delivered',
-    paymentStatus: 'paid',
-    createdAt: '2024-03-12T09:15:00',
-    updatedAt: '2024-03-14T16:00:00',
-  },
-  {
-    id: 'order-4',
-    orderNumber: 'ORD-2024-004',
-    resellerId: 'reseller-2',
-    customerName: 'คุณธนา',
-    customerPhone: '084-567-8901',
-    customerAddress: '321 ถ.ลาดพร้าว กทม. 10230',
-    items: [
-      { productId: 'prod-1', productName: 'เสื้อยืด Basic Cotton', quantity: 3, unitPrice: 320, costPrice: 150 },
-    ],
-    totalAmount: 960,
-    resellerProfit: 510,
-    adminRevenue: 450,
-    status: 'confirmed',
-    paymentStatus: 'paid',
-    createdAt: '2024-03-15T11:45:00',
-    updatedAt: '2024-03-15T12:00:00',
-  },
-  {
-    id: 'order-5',
-    orderNumber: 'ORD-2024-005',
-    resellerId: 'reseller-1',
-    customerName: 'คุณมานะ',
-    customerPhone: '086-789-0123',
-    customerAddress: '654 ถ.สาทร กทม. 10120',
-    items: [
-      { productId: 'prod-1', productName: 'เสื้อยืด Basic Cotton', quantity: 2, unitPrice: 350, costPrice: 150 },
-    ],
-    totalAmount: 700,
-    resellerProfit: 400,
-    adminRevenue: 300,
-    status: 'pending',
-    paymentStatus: 'pending',
-    createdAt: '2024-03-17T16:20:00',
-    updatedAt: '2024-03-17T16:20:00',
-  },
-]
+export const mockOrders: Order[] = []
 
 // Mock Wallet Transactions
-export const mockWalletTransactions: WalletTransaction[] = [
-  {
-    id: 'txn-1',
-    resellerId: 'reseller-1',
-    orderId: 'order-1',
-    amount: 400,
-    type: 'profit',
-    description: 'กำไรจากออเดอร์ ORD-2024-001',
-    createdAt: '2024-03-03T14:00:00',
-  },
-  {
-    id: 'txn-2',
-    resellerId: 'reseller-1',
-    orderId: 'order-2',
-    amount: 349,
-    type: 'profit',
-    description: 'กำไรจากออเดอร์ ORD-2024-002',
-    createdAt: '2024-03-11T09:00:00',
-  },
-  {
-    id: 'txn-3',
-    resellerId: 'reseller-2',
-    orderId: 'order-3',
-    amount: 449,
-    type: 'profit',
-    description: 'กำไรจากออเดอร์ ORD-2024-003',
-    createdAt: '2024-03-14T16:00:00',
-  },
-  {
-    id: 'txn-4',
-    resellerId: 'reseller-2',
-    orderId: 'order-4',
-    amount: 510,
-    type: 'profit',
-    description: 'กำไรจากออเดอร์ ORD-2024-004',
-    createdAt: '2024-03-15T12:00:00',
-  },
-]
+export const mockWalletTransactions: WalletTransaction[] = []
 
 // Helper functions
 export function getResellerById(id: string): User | undefined {
   return mockUsers.find(u => u.id === id && u.role === 'reseller')
 }
 
-// แบบใหม่: ยิง API ไปหา Spring Boot
-export async function getProductById(id: string): Promise<Product> {
-  const response = await fetch(`http://localhost:8080/api/products/${id}`);
-  if (!response.ok) {
-    throw new Error('ดึงข้อมูลสินค้าไม่สำเร็จ');
-  }
-  return response.json();
+// ✅ แก้แล้ว: sync กลับมาแบบเดิม ไม่ async
+export function getProductById(id: string): Product | undefined {
+  return mockProducts.find(p => p.id === id)
 }
 
 export function getOrdersByReseller(resellerId: string): Order[] {
@@ -375,16 +242,26 @@ export function formatCurrency(amount: number): string {
   }).format(amount)
 }
 
-export function formatDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString('th-TH', {
+// ✅ แก้แล้ว: รับได้ทั้ง string และ array [year, month, day, hour, min, sec]
+// Spring Boot / Jackson ส่ง LocalDateTime มาเป็น array เช่น [2026, 3, 19, 10, 30, 0]
+function parseDate(dateInput: any): Date {
+  if (Array.isArray(dateInput)) {
+    const [year, month, day, hour = 0, min = 0, sec = 0] = dateInput
+    return new Date(year, month - 1, day, hour, min, sec)
+  }
+  return new Date(dateInput)
+}
+
+export function formatDate(dateInput: any): string {
+  return parseDate(dateInput).toLocaleDateString('th-TH', {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
   })
 }
 
-export function formatDateTime(dateString: string): string {
-  return new Date(dateString).toLocaleString('th-TH', {
+export function formatDateTime(dateInput: any): string {
+  return parseDate(dateInput).toLocaleString('th-TH', {
     year: 'numeric',
     month: 'short',
     day: 'numeric',

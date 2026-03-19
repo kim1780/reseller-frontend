@@ -1,68 +1,77 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { formatCurrency } from '@/lib/mock-data'
 import {
-  mockOrders,
-  mockUsers,
-  formatCurrency,
-} from '@/lib/mock-data'
-import {
-  DollarSign,
-  TrendingUp,
-  TrendingDown,
-  ShoppingCart,
-  Truck,
-  Store,
-  Package,
-  BarChart3,
-  Award,
-  ArrowUpRight,
+  DollarSign, TrendingUp, TrendingDown, ShoppingCart,
+  Truck, Store, Package, BarChart3, Award, ArrowUpRight,
 } from 'lucide-react'
 
+const API = 'http://localhost:8080/api'
+
+interface ShopSale {
+  shopId: number
+  shopName: string
+  orderCount: number
+  sales: number
+  profit: number
+}
+
+interface BestSeller {
+  name: string
+  stock: number
+  imageUrl?: string
+}
+
+interface ReportData {
+  totalSales: number
+  adminRevenue: number
+  totalResellerProfit: number
+  deliveredCount: number
+  shopSales: ShopSale[]
+  bestSellers: BestSeller[]
+}
+
 export default function AdminReports() {
-  // Calculate overall stats
-  const paidOrders = mockOrders.filter(o => o.paymentStatus === 'paid')
-  const totalSales = paidOrders.reduce((sum, o) => sum + o.totalAmount, 0)
-  const adminCost = paidOrders.reduce((sum, o) => sum + o.adminRevenue, 0)
-  const totalResellerProfit = paidOrders.reduce((sum, o) => sum + o.resellerProfit, 0)
-  const deliveredOrders = mockOrders.filter(o => o.status === 'delivered').length
+  const [data, setData] = useState<ReportData | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
 
-  // Calculate sales per shop
-  const resellers = mockUsers.filter(u => u.role === 'reseller' && u.status === 'approved')
-  const shopSales = resellers.map(reseller => {
-    const orders = mockOrders.filter(o => o.resellerId === reseller.id && o.paymentStatus === 'paid')
-    const sales = orders.reduce((sum, o) => sum + o.totalAmount, 0)
-    const profit = orders.reduce((sum, o) => sum + o.resellerProfit, 0)
-    return {
-      id: reseller.id,
-      shopName: reseller.shopName || reseller.name,
-      orderCount: orders.length,
-      sales,
-      profit,
-    }
-  }).sort((a, b) => b.sales - a.sales)
-
-  // Calculate best selling products
-  const productSales: Record<string, { name: string; quantity: number; revenue: number }> = {}
-  paidOrders.forEach(order => {
-    order.items.forEach(item => {
-      if (!productSales[item.productId]) {
-        productSales[item.productId] = { name: item.productName, quantity: 0, revenue: 0 }
+  useEffect(() => {
+    const fetchReport = async () => {
+      try {
+        const res = await fetch(`${API}/admin/reports/summary`)
+        if (res.ok) setData(await res.json())
+      } catch (e) {
+        console.error('❌ fetch report error:', e)
+      } finally {
+        setIsLoading(false)
       }
-      productSales[item.productId].quantity += item.quantity
-      productSales[item.productId].revenue += item.unitPrice * item.quantity
-    })
-  })
-  const bestSellers = Object.values(productSales).sort((a, b) => b.quantity - a.quantity).slice(0, 5)
+    }
+    fetchReport()
 
-  // Profit/Loss Summary
-  const netProfit = totalSales - adminCost
-  const profitMargin = totalSales > 0 ? ((netProfit / totalSales) * 100).toFixed(1) : '0'
+    // ✅ Auto-refresh ทุก 30 วินาที
+    const interval = setInterval(fetchReport, 30000)
+    return () => clearInterval(interval)
+  }, [])
+
+  const totalSales          = data?.totalSales ?? 0
+  const adminRevenue        = data?.adminRevenue ?? 0
+  const totalResellerProfit = data?.totalResellerProfit ?? 0
+  const deliveredCount      = data?.deliveredCount ?? 0
+  const shopSales           = data?.shopSales ?? []
+  const bestSellers         = data?.bestSellers ?? []
+  const profitMargin        = totalSales > 0 ? ((totalResellerProfit / totalSales) * 100).toFixed(1) : '0'
+
+  if (isLoading) return (
+    <div className="flex items-center justify-center py-32">
+      <div className="w-10 h-10 border-4 border-sky-500 border-t-transparent rounded-full animate-spin" />
+    </div>
+  )
 
   return (
     <div className="space-y-8">
-      {/* Header */}
       <div>
         <h1 className="text-3xl font-bold text-gray-900">Reports</h1>
         <p className="text-gray-500 mt-1">สรุปรายงานยอดขายและผลการดำเนินงาน</p>
@@ -92,7 +101,7 @@ export default function AdminReports() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-emerald-100 text-sm font-medium">รายได้ Admin (ต้นทุน)</p>
-                <p className="text-3xl font-bold mt-2">{formatCurrency(adminCost)}</p>
+                <p className="text-3xl font-bold mt-2">{formatCurrency(adminRevenue)}</p>
                 <p className="text-emerald-200 text-xs mt-2">ต้นทุนสินค้าทั้งหมด</p>
               </div>
               <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
@@ -124,7 +133,7 @@ export default function AdminReports() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-green-100 text-sm font-medium">ออเดอร์จัดส่งแล้ว</p>
-                <p className="text-3xl font-bold mt-2">{deliveredOrders}</p>
+                <p className="text-3xl font-bold mt-2">{deliveredCount}</p>
                 <p className="text-green-200 text-xs mt-2">สำเร็จ</p>
               </div>
               <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
@@ -159,32 +168,16 @@ export default function AdminReports() {
                 <DollarSign className="w-6 h-6 text-amber-700" />
               </div>
               <p className="text-sm text-gray-600 mb-2 font-medium">ต้นทุน (Admin Revenue)</p>
-              <p className="text-3xl font-bold text-amber-700">{formatCurrency(adminCost)}</p>
+              <p className="text-3xl font-bold text-amber-700">{formatCurrency(adminRevenue)}</p>
             </div>
-            <div className={`rounded-2xl p-6 text-center ${netProfit >= 0 ? 'bg-gradient-to-br from-emerald-50 to-emerald-100/50' : 'bg-gradient-to-br from-red-50 to-red-100/50'}`}>
-              <div className={`w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-4 ${netProfit >= 0 ? 'bg-emerald-200' : 'bg-red-200'}`}>
-                {netProfit >= 0 ? (
-                  <TrendingUp className="w-6 h-6 text-emerald-700" />
-                ) : (
-                  <TrendingDown className="w-6 h-6 text-red-700" />
-                )}
+            <div className="bg-gradient-to-br from-emerald-50 to-emerald-100/50 rounded-2xl p-6 text-center">
+              <div className="w-12 h-12 bg-emerald-200 rounded-xl flex items-center justify-center mx-auto mb-4">
+                <TrendingUp className="w-6 h-6 text-emerald-700" />
               </div>
               <p className="text-sm text-gray-600 mb-2 font-medium">กำไรสุทธิ (ตัวแทน)</p>
-              <p className={`text-3xl font-bold ${netProfit >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
-                {formatCurrency(totalResellerProfit)}
-              </p>
-              <p className={`text-sm mt-2 font-medium ${netProfit >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
-                {netProfit >= 0 ? (
-                  <span className="flex items-center justify-center gap-1">
-                    <ArrowUpRight className="w-4 h-4" />
-                    Margin {profitMargin}%
-                  </span>
-                ) : (
-                  <span className="flex items-center justify-center gap-1">
-                    <TrendingDown className="w-4 h-4" />
-                    Loss
-                  </span>
-                )}
+              <p className="text-3xl font-bold text-emerald-700">{formatCurrency(totalResellerProfit)}</p>
+              <p className="text-sm mt-2 font-medium text-emerald-600 flex items-center justify-center gap-1">
+                <ArrowUpRight className="w-4 h-4" /> Margin {profitMargin}%
               </p>
             </div>
           </div>
@@ -217,33 +210,27 @@ export default function AdminReports() {
                   </div>
                   <p className="text-gray-500">ไม่มีข้อมูล</p>
                 </div>
-              ) : (
-                shopSales.map((shop, index) => (
-                  <div
-                    key={shop.id}
-                    className="flex items-center justify-between p-4 bg-gray-50 hover:bg-sky-50/50 rounded-xl transition-colors"
-                  >
-                    <div className="flex items-center gap-4">
-                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm shadow-md ${
-                        index === 0 ? 'bg-gradient-to-br from-amber-400 to-amber-500' : 
-                        index === 1 ? 'bg-gradient-to-br from-gray-400 to-gray-500' : 
-                        index === 2 ? 'bg-gradient-to-br from-amber-600 to-amber-700' : 
-                        'bg-gray-300'
-                      }`}>
-                        {index === 0 ? <Award className="w-5 h-5" /> : index + 1}
-                      </div>
-                      <div>
-                        <p className="font-semibold text-gray-900">{shop.shopName}</p>
-                        <p className="text-xs text-gray-500">{shop.orderCount} ออเดอร์</p>
-                      </div>
+              ) : shopSales.map((shop, index) => (
+                <div key={shop.shopId} className="flex items-center justify-between p-4 bg-gray-50 hover:bg-sky-50/50 rounded-xl transition-colors">
+                  <div className="flex items-center gap-4">
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm shadow-md ${
+                      index === 0 ? 'bg-gradient-to-br from-amber-400 to-amber-500' :
+                      index === 1 ? 'bg-gradient-to-br from-gray-400 to-gray-500' :
+                      index === 2 ? 'bg-gradient-to-br from-amber-600 to-amber-700' : 'bg-gray-300'
+                    }`}>
+                      {index === 0 ? <Award className="w-5 h-5" /> : index + 1}
                     </div>
-                    <div className="text-right">
-                      <p className="font-bold text-gray-900">{formatCurrency(shop.sales)}</p>
-                      <p className="text-xs text-emerald-600 font-medium">กำไร {formatCurrency(shop.profit)}</p>
+                    <div>
+                      <p className="font-semibold text-gray-900">{shop.shopName}</p>
+                      <p className="text-xs text-gray-500">{shop.orderCount} ออเดอร์</p>
                     </div>
                   </div>
-                ))
-              )}
+                  <div className="text-right">
+                    <p className="font-bold text-gray-900">{formatCurrency(shop.sales)}</p>
+                    <p className="text-xs text-emerald-600 font-medium">กำไร {formatCurrency(shop.profit)}</p>
+                  </div>
+                </div>
+              ))}
             </div>
           </CardContent>
         </Card>
@@ -255,7 +242,7 @@ export default function AdminReports() {
               <div className="w-8 h-8 bg-sky-100 rounded-lg flex items-center justify-center">
                 <Package className="w-4 h-4 text-sky-600" />
               </div>
-              สินค้าขายดี
+              สินค้าขายดี (stock น้อยสุด)
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6">
@@ -267,32 +254,28 @@ export default function AdminReports() {
                   </div>
                   <p className="text-gray-500">ไม่มีข้อมูล</p>
                 </div>
-              ) : (
-                bestSellers.map((product, index) => (
-                  <div
-                    key={index}
-                    className="flex items-center justify-between p-4 bg-gray-50 hover:bg-sky-50/50 rounded-xl transition-colors"
-                  >
-                    <div className="flex items-center gap-4">
-                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm shadow-md ${
-                        index === 0 ? 'bg-gradient-to-br from-amber-400 to-amber-500' : 
-                        index === 1 ? 'bg-gradient-to-br from-gray-400 to-gray-500' : 
-                        index === 2 ? 'bg-gradient-to-br from-amber-600 to-amber-700' : 
-                        'bg-gray-300'
-                      }`}>
-                        {index === 0 ? <Award className="w-5 h-5" /> : index + 1}
-                      </div>
-                      <div>
-                        <p className="font-semibold text-gray-900">{product.name}</p>
-                        <p className="text-xs text-gray-500">ขายได้ {product.quantity} ชิ้น</p>
-                      </div>
+              ) : bestSellers.map((product, index) => (
+                <div key={index} className="flex items-center justify-between p-4 bg-gray-50 hover:bg-sky-50/50 rounded-xl transition-colors">
+                  <div className="flex items-center gap-4">
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm shadow-md ${
+                      index === 0 ? 'bg-gradient-to-br from-amber-400 to-amber-500' :
+                      index === 1 ? 'bg-gradient-to-br from-gray-400 to-gray-500' :
+                      index === 2 ? 'bg-gradient-to-br from-amber-600 to-amber-700' : 'bg-gray-300'
+                    }`}>
+                      {index === 0 ? <Award className="w-5 h-5" /> : index + 1}
                     </div>
-                    <Badge className="bg-sky-100 text-sky-700 border-sky-200 font-semibold">
-                      {formatCurrency(product.revenue)}
-                    </Badge>
+                    <div className="flex items-center gap-3">
+                      {product.imageUrl && (
+                        <img src={product.imageUrl} alt="" className="w-8 h-8 rounded-lg object-cover" />
+                      )}
+                      <p className="font-semibold text-gray-900">{product.name}</p>
+                    </div>
                   </div>
-                ))
-              )}
+                  <Badge className="bg-sky-100 text-sky-700 border-sky-200 font-semibold">
+                    stock: {product.stock}
+                  </Badge>
+                </div>
+              ))}
             </div>
           </CardContent>
         </Card>

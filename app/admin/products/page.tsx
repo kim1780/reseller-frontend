@@ -22,13 +22,15 @@ import {
   AlertTriangle,
 } from 'lucide-react'
 
-// 1. กำหนดโครงสร้างข้อมูลให้ตรงกับ Database (AdminProductEntity)
+// 1. เติม imageUrl เข้าไปใน Interface สัส! ไม่งั้น Typescript มันด่า
 export interface Product {
   id: number;
   name: string;
   costPrice: number;
   minPrice: number;
   stock: number;
+  imageUrl?: string; 
+  category?: string; 
 }
 
 export default function AdminProducts() {
@@ -37,18 +39,19 @@ export default function AdminProducts() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   
-  // ปรับ Form ให้ตรงกับ Database
   const [formData, setFormData] = useState({
     name: '',
+    description: '',
     costPrice: 0,
     minPrice: 0,
     stock: 0,
+    category: '',
+    sku: '',
+    imageUrl: '',
   })
 
-  // 2. ฟังก์ชันดึงข้อมูลจาก Spring Boot (API GET)
   const fetchProducts = async (search = '') => {
     try {
-      // อิงพอร์ต 8080 ตาม application.properties
       const url = search 
         ? `http://localhost:8080/api/admin/products/all?search=${search}`
         : 'http://localhost:8080/api/admin/products/all';
@@ -58,14 +61,13 @@ export default function AdminProducts() {
         const data = await response.json();
         setProducts(data);
       } else if (response.status === 404) {
-        setProducts([]); // ถ้าไม่เจอสินค้าให้เป็นตารางว่าง
+        setProducts([]); 
       }
     } catch (error) {
       console.error('Error fetching products:', error);
     }
   }
 
-  // ใช้ useEffect เพื่อดึงข้อมูลตอนโหลดหน้าจอ และค้นหาแบบ Real-time
   useEffect(() => {
     const delayDebounceFn = setTimeout(() => {
       fetchProducts(searchTerm);
@@ -77,9 +79,13 @@ export default function AdminProducts() {
     setEditingProduct(null)
     setFormData({
       name: '',
+      description: '',
       costPrice: 0,
       minPrice: 0,
       stock: 0,
+      category: '',
+      sku: '',
+      imageUrl: '', // เคลียร์รูปตอนเพิ่มใหม่
     })
     setIsDialogOpen(true)
   }
@@ -88,14 +94,17 @@ export default function AdminProducts() {
     setEditingProduct(product)
     setFormData({
       name: product.name,
+      description: '',
       costPrice: product.costPrice,
       minPrice: product.minPrice,
       stock: product.stock,
+      category: product.category || '',
+      sku: '',
+      imageUrl: product.imageUrl || '', // 👉 ดึงรูปลงมาโชว์ในช่องตอนกดแก้ไขสัส!
     })
     setIsDialogOpen(true)
   }
 
-  // 3. ฟังก์ชันบันทึกการเพิ่ม/แก้ไขสินค้า (API POST / PUT)
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     
@@ -120,7 +129,7 @@ export default function AdminProducts() {
       if (res.ok) {
         alert(editingProduct ? "แก้ไขสินค้าเรียบร้อยแล้ว" : "เพิ่มสินค้าเรียบร้อยแล้ว");
         setIsDialogOpen(false);
-        fetchProducts(searchTerm); // โหลดข้อมูลใหม่จาก DB
+        fetchProducts(searchTerm);
       } else {
         alert(await res.text());
       }
@@ -130,7 +139,6 @@ export default function AdminProducts() {
     }
   }
 
-  // 4. ฟังก์ชันลบสินค้า (API DELETE)
   const handleDelete = async (id: number) => {
     if (confirm('ต้องการลบสินค้านี้หรือไม่?')) {
       try {
@@ -139,7 +147,7 @@ export default function AdminProducts() {
         });
         if (res.ok) {
           alert("ลบสินค้าเรียบร้อยแล้ว");
-          fetchProducts(searchTerm); // โหลดข้อมูลใหม่จาก DB
+          fetchProducts(searchTerm);
         } else {
           alert(await res.text());
         }
@@ -150,7 +158,6 @@ export default function AdminProducts() {
     }
   }
 
-  // ฟังก์ชันจัดรูปแบบเงินบาท
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB' }).format(amount);
   }
@@ -190,6 +197,15 @@ export default function AdminProducts() {
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   className="mt-1.5 rounded-xl"
                   required
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-gray-700">Link รูปภาพ (URL)</label>
+                <Input
+                  placeholder="https://example.com/image.jpg"
+                  value={formData.imageUrl || ''}
+                  onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
+                  className="mt-1.5 rounded-xl"
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
@@ -262,6 +278,7 @@ export default function AdminProducts() {
             <div className="w-8 h-8 bg-sky-100 rounded-lg flex items-center justify-center">
               <Package className="w-4 h-4 text-sky-600" />
             </div>
+            {/* 👉 กูเอาโค้ดโชว์รูปออกจากตรงนี้ให้แล้วสัส! ตรงนี้เอาไว้แค่โชว์หัวข้อตาราง */}
             สินค้าทั้งหมด ({products.length})
           </CardTitle>
         </CardHeader>
@@ -300,11 +317,18 @@ export default function AdminProducts() {
                       </td>
                       <td className="py-4 px-6">
                         <div className="flex items-center gap-4">
-                          <div className="w-14 h-14 bg-gradient-to-br from-gray-100 to-gray-50 rounded-xl flex items-center justify-center">
-                            <Package className="w-7 h-7 text-gray-400" />
-                          </div>
+                          {/* 👉 โค้ดโชว์รูปต้องมาอยู่ตรงนี้สัส! ในลูปการสร้างตาราง */}
+                          {product.imageUrl ? (
+                            <img src={product.imageUrl} alt={product.name} className="w-14 h-14 object-cover rounded-xl shadow-sm border" />
+                          ) : (
+                            <div className="w-14 h-14 bg-gradient-to-br from-gray-100 to-gray-50 rounded-xl flex items-center justify-center">
+                              <Package className="w-7 h-7 text-gray-400" />
+                            </div>
+                          )}
                           <div>
                             <p className="font-semibold text-gray-900">{product.name}</p>
+                            {/* อันนี้ถ้ามี category ค่อยโชว์ */}
+                            {product.category && <p className="text-sm text-gray-500">{product.category}</p>}
                           </div>
                         </div>
                       </td>

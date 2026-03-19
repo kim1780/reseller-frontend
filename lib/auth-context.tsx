@@ -1,11 +1,22 @@
 'use client'
 
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react'
-import { mockUsers, type User } from './mock-data'
+
+// ✅ type User ตรงกับ field ที่ Spring Boot ส่งกลับมา
+export interface User {
+  id: number
+  name: string
+  email: string
+  role: string
+  status: string
+  phone?: string
+  address?: string
+  shopName?: string
+  shopSlug?: string
+}
 
 interface AuthContextType {
   user: User | null
-  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>
   logout: () => void
   isLoading: boolean
 }
@@ -17,40 +28,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    // Check for saved session
+    // ✅ อ่าน user จาก localStorage ที่หน้า login เซฟไว้หลัง Spring Boot ตอบกลับ
     const savedUser = localStorage.getItem('currentUser')
     if (savedUser) {
-      setUser(JSON.parse(savedUser))
+      try {
+        setUser(JSON.parse(savedUser))
+      } catch {
+        localStorage.removeItem('currentUser')
+      }
     }
     setIsLoading(false)
   }, [])
 
-  const login = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
-    // Simulate API delay
-    await new Promise(resolve => setTimeout(resolve, 500))
-    
-    const foundUser = mockUsers.find(u => u.email === email && u.password === password)
-    
-    if (!foundUser) {
-      return { success: false, error: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' }
-    }
-    
-    if (foundUser.role === 'reseller' && foundUser.status !== 'approved') {
-      return { success: false, error: 'บัญชีของคุณยังไม่ได้รับการอนุมัติ' }
-    }
-    
-    setUser(foundUser)
-    localStorage.setItem('currentUser', JSON.stringify(foundUser))
-    return { success: true }
-  }
-
   const logout = () => {
     setUser(null)
     localStorage.removeItem('currentUser')
+    window.location.href = '/'
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, isLoading }}>
+    <AuthContext.Provider value={{ user, logout, isLoading }}>
       {children}
     </AuthContext.Provider>
   )
