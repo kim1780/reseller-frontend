@@ -8,7 +8,6 @@ import {
   Store, Mail, Lock, ArrowRight, Shield, Users,
   Sparkles, Wallet, ShoppingBag, Zap,
 } from 'lucide-react'
-import { useAdminDashboard } from '@/hooks/use-queries'
 
 const API = 'http://localhost:8080/api'
 
@@ -19,24 +18,31 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [showNotification, setShowNotification] = useState(false)
 
-  const { data } = useAdminDashboard()
-
-  const stats = {
-    totalResellers: data?.stats?.totalResellers ?? 0,
-    totalOrders: data?.stats?.totalOrders ?? 0,
-    totalSales: Number(data?.stats?.totalSales ?? 0),
-  }
-
-  const latestOrder = data?.orders?.[0] ? {
-    customerName: data.orders[0].customerName || 'ลูกค้า',
-    totalAmount: Number(data.orders[0].totalAmount ?? 0),
-    resellerProfit: Number(data.orders[0].resellerProfit ?? 0),
-    orderNumber: data.orders[0].orderNumber || '',
-  } : null
+  const [stats, setStats] = useState({
+    totalResellers: 0,
+    totalOrders: 0,
+    totalSales: 0,
+  })
+  const [latestOrder, setLatestOrder] = useState<any>(null)
 
   const router = useRouter()
 
   useEffect(() => {
+    // ดึงสถิติจริงจาก Backend
+    fetch(`${API}/public/stats`)
+      .then(res => res.json())
+      .then(data => {
+        setStats({
+          totalResellers: data.totalResellers || 0,
+          totalOrders: data.totalOrders || 0,
+          totalSales: data.totalSales || 0,
+        })
+        if (data.latestOrder) {
+          setLatestOrder(data.latestOrder)
+        }
+      })
+      .catch(err => console.error('Error fetching stats:', err))
+
     const timer = setTimeout(() => setShowNotification(true), 1000)
     return () => clearTimeout(timer)
   }, [])
@@ -91,30 +97,30 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex">
       {/* ===== Left Side ===== */}
-      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-sky-100 via-pink-50 to-sky-50 p-12 flex-col justify-between relative overflow-hidden">
-        <div className="absolute top-20 left-20 w-72 h-72 bg-sky-200/40 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute bottom-32 right-16 w-96 h-96 bg-pink-200/40 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
-        <div className="absolute top-1/2 left-1/3 w-48 h-48 bg-purple-200/30 rounded-full blur-2xl animate-pulse" style={{ animationDelay: '2s' }} />
+      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-primary/10 via-background to-pink-500/10 p-12 flex-col justify-between relative overflow-hidden border-r border-border/50">
+        <div className="absolute top-20 left-20 w-72 h-72 bg-primary/20 rounded-full blur-3xl animate-pulse" />
+        <div className="absolute bottom-32 right-16 w-96 h-96 bg-pink-500/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
+        <div className="absolute top-1/2 left-1/3 w-48 h-48 bg-purple-500/20 rounded-full blur-2xl animate-pulse" style={{ animationDelay: '2s' }} />
 
         <div className="relative z-10 text-center">
           <div className="flex items-center justify-center gap-3 mb-2">
-            <div className="w-14 h-14 bg-gradient-to-br from-sky-400 via-pink-400 to-purple-400 rounded-2xl flex items-center justify-center shadow-lg shadow-pink-200/50">
+            <div className="w-14 h-14 bg-gradient-to-br from-primary to-pink-500 rounded-2xl flex items-center justify-center shadow-lg shadow-primary/20">
               <Store className="w-8 h-8 text-white" />
             </div>
-            <span className="text-2xl font-bold bg-gradient-to-r from-sky-600 via-pink-500 to-purple-500 bg-clip-text text-transparent">ResellerHub</span>
+            <span className="text-2xl font-bold bg-gradient-to-r from-primary via-pink-500 to-purple-500 bg-clip-text text-transparent">ResellerHub</span>
           </div>
-          <p className="text-sky-600/80 text-sm font-medium flex items-center justify-center gap-1">
+          <p className="text-primary/80 text-sm font-medium flex items-center justify-center gap-1">
             <Sparkles className="w-4 h-4" /> ระบบตัวแทนจำหน่ายออนไลน์
           </p>
         </div>
 
         <div className="relative z-10 space-y-8">
           <div className="space-y-4 text-center">
-            <h1 className="text-5xl font-bold text-gray-800 leading-tight">
+            <h1 className="text-5xl font-black text-foreground leading-tight">
               ขายได้ทุกที่<br />
-              <span className="bg-gradient-to-r from-sky-500 via-pink-500 to-purple-500 bg-clip-text text-transparent">กำไรทุกออเดอร์</span>
+              <span className="bg-gradient-to-r from-primary via-pink-500 to-purple-500 bg-clip-text text-transparent">กำไรทุกออเดอร์</span>
             </h1>
-            <p className="text-gray-600 text-lg max-w-md leading-relaxed mx-auto">
+            <p className="text-muted-foreground text-lg max-w-md leading-relaxed mx-auto font-medium">
               เปิดร้านออนไลน์ส่วนตัวฟรี · เลือกสินค้า · ตั้งราคาเอง<br />
               รับกำไรทันทีทุกครั้งที่มีการสั่งซื้อ
             </p>
@@ -122,23 +128,26 @@ export default function LoginPage() {
 
           <div className="space-y-4 max-w-sm mx-auto">
             <div className={`transform transition-all duration-500 ${showNotification ? 'translate-x-0 opacity-100' : '-translate-x-10 opacity-0'}`}>
-              <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-4 shadow-xl shadow-pink-100/50 border border-white/50">
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 bg-gradient-to-br from-green-400 to-emerald-500 rounded-xl flex items-center justify-center shrink-0">
-                    <Zap className="w-5 h-5 text-white" />
+              <div className="bg-background/80 backdrop-blur-md rounded-2xl p-4 shadow-xl shadow-primary/10 border border-border/50">
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl flex items-center justify-center shrink-0 shadow-lg shadow-emerald-500/20">
+                    <Zap className="w-6 h-6 text-white" />
                   </div>
-                  <div className="flex-1">
+                  <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="font-semibold text-gray-800">ออเดอร์ล่าสุด!</span>
-                      <span className="text-xs text-gray-400">{latestOrder?.orderNumber || '...'}</span>
+                      <span className="font-bold text-foreground">ออเดอร์ล่าสุด!</span>
+                      <span className="text-[10px] text-muted-foreground font-mono bg-muted px-1.5 py-0.5 rounded uppercase">{latestOrder?.orderNumber || '...'}</span>
                     </div>
-                    <p className="text-sm text-gray-600">
+                    <p className="text-sm text-muted-foreground truncate">
                       {latestOrder
-                        ? <>ลูกค้า: <span className="font-semibold text-gray-800">{latestOrder.customerName}</span> · {fmt(latestOrder.totalAmount)}</>
+                        ? <>ลูกค้า: <span className="font-bold text-foreground">{latestOrder.customerName}</span> · {fmt(latestOrder.totalAmount)}</>
                         : 'กำลังโหลด...'}
                     </p>
                     {latestOrder && (
-                      <p className="text-sm text-green-600 font-medium mt-1">กำไร +{fmt(latestOrder.resellerProfit)} เข้า Wallet แล้ว</p>
+                      <div className="flex items-center gap-1 mt-1">
+                        <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
+                        <p className="text-xs text-emerald-500 font-bold uppercase tracking-wider">กำไร +{fmt(latestOrder.resellerProfit)} เข้า Wallet แล้ว</p>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -146,112 +155,128 @@ export default function LoginPage() {
             </div>
 
             <div className={`transform transition-all duration-500 delay-300 ${showNotification ? 'translate-x-0 opacity-100' : '-translate-x-10 opacity-0'}`}>
-              <div className="bg-gradient-to-r from-pink-500 to-purple-500 rounded-2xl p-4 shadow-xl shadow-pink-200/50">
-                <div className="flex items-center gap-2 text-white/80 mb-2">
-                  <Wallet className="w-4 h-4" />
-                  <span className="text-sm">ยอดขายระบบ (รวมทุกร้าน)</span>
+              <div className="bg-gradient-to-r from-pink-600 via-pink-500 to-purple-600 rounded-2xl p-5 shadow-xl shadow-pink-500/20 relative overflow-hidden group">
+                <div className="absolute top-0 right-0 w-24 h-24 bg-white/10 rounded-full -mr-12 -mt-12 blur-2xl group-hover:scale-150 transition-transform duration-700" />
+                <div className="flex items-center gap-2 text-white/90 mb-3">
+                  <Wallet className="w-4 h-4 text-pink-200" />
+                  <span className="text-xs font-bold uppercase tracking-widest">ยอดขายระบบ (รวมทุกร้าน)</span>
                 </div>
                 <div className="flex items-end justify-between">
                   <div>
-                    <p className="text-white/70 text-xs">ยอดรวม</p>
-                    <p className="text-3xl font-bold text-white">{fmt(stats.totalSales)}</p>
+                    <p className="text-white/70 text-[10px] font-bold uppercase mb-1">ยอดรวมทั้งหมด</p>
+                    <p className="text-4xl font-black text-white tracking-tight">{fmtCompact(stats.totalSales)}</p>
                   </div>
-                  <p className="text-white/80 text-sm font-medium">{stats.totalOrders} ออเดอร์</p>
+                  <div className="text-right">
+                    <p className="text-white/90 text-sm font-black">{stats.totalOrders.toLocaleString()}</p>
+                    <p className="text-white/60 text-[10px] uppercase font-bold">ออเดอร์</p>
+                  </div>
                 </div>
               </div>
             </div>
 
             <div className={`transform transition-all duration-500 delay-500 ${showNotification ? 'translate-x-0 opacity-100' : '-translate-x-10 opacity-0'}`}>
-              <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-4 shadow-lg border border-white/50 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-sky-100 rounded-xl flex items-center justify-center">
-                    <ShoppingBag className="w-5 h-5 text-sky-600" />
+              <div className="bg-background/60 backdrop-blur-md rounded-2xl p-4 shadow-lg border border-border/50 flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center border border-primary/20">
+                    <ShoppingBag className="w-6 h-6 text-primary" />
                   </div>
                   <div>
-                    <p className="font-medium text-gray-800">ตัวแทนในระบบ</p>
-                    <div className="flex items-center gap-1">
-                      <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-                      <span className="text-xs text-green-600">Active</span>
+                    <p className="font-bold text-foreground">ตัวแทนในระบบ</p>
+                    <div className="flex items-center gap-2">
+                      <span className="w-2 h-2 bg-emerald-500 rounded-full animate-ping" />
+                      <span className="text-[10px] text-emerald-500 font-bold uppercase tracking-widest">Live Active</span>
                     </div>
                   </div>
                 </div>
-                <span className="text-sm text-sky-600 font-bold">{stats.totalResellers} ร้าน</span>
+                <div className="text-right">
+                  <span className="text-lg text-primary font-black">{stats.totalResellers.toLocaleString()}</span>
+                  <p className="text-[10px] text-muted-foreground uppercase font-bold">ร้านค้า</p>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="relative z-10 flex gap-8 justify-center">
-          <div className="text-center">
-            <p className="text-3xl font-bold text-sky-600">{stats.totalResellers}+</p>
-            <p className="text-gray-500 text-sm">ตัวแทน</p>
+        <div className="relative z-10 flex gap-12 justify-center border-t border-border/30 pt-8 mt-4">
+          <div className="text-center group cursor-default">
+            <p className="text-3xl font-black text-primary group-hover:scale-110 transition-transform">{stats.totalResellers}+</p>
+            <p className="text-muted-foreground text-[10px] font-bold uppercase tracking-widest mt-1">ตัวแทน</p>
           </div>
-          <div className="text-center">
-            <p className="text-3xl font-bold text-pink-500">{stats.totalOrders}+</p>
-            <p className="text-gray-500 text-sm">ออเดอร์</p>
+          <div className="text-center group cursor-default">
+            <p className="text-3xl font-black text-pink-500 group-hover:scale-110 transition-transform">{stats.totalOrders}+</p>
+            <p className="text-muted-foreground text-[10px] font-bold uppercase tracking-widest mt-1">ออเดอร์</p>
           </div>
-          <div className="text-center">
-            <p className="text-3xl font-bold bg-gradient-to-r from-sky-500 to-pink-500 bg-clip-text text-transparent">{fmtCompact(stats.totalSales)}</p>
-            <p className="text-gray-500 text-sm">ยอดขาย</p>
+          <div className="text-center group cursor-default">
+            <p className="text-3xl font-black bg-gradient-to-r from-primary to-pink-500 bg-clip-text text-transparent group-hover:scale-110 transition-transform">{fmtCompact(stats.totalSales)}</p>
+            <p className="text-muted-foreground text-[10px] font-bold uppercase tracking-widest mt-1">ยอดขาย</p>
           </div>
         </div>
       </div>
 
       {/* ===== Right Side ===== */}
-      <div className="flex-1 flex items-center justify-center p-8 bg-gradient-to-br from-sky-50 via-white to-pink-50">
+      <div className="flex-1 flex items-center justify-center p-8 bg-gradient-to-br from-primary/5 via-background to-pink-500/5">
         <div className="w-full max-w-md">
           <div className="lg:hidden flex items-center justify-center gap-2 mb-8">
-            <div className="w-12 h-12 bg-gradient-to-br from-sky-400 to-pink-400 rounded-2xl flex items-center justify-center shadow-lg">
+            <div className="w-12 h-12 bg-gradient-to-br from-primary to-pink-500 rounded-2xl flex items-center justify-center shadow-lg">
               <Store className="w-7 h-7 text-white" />
             </div>
-            <span className="text-2xl font-bold bg-gradient-to-r from-sky-600 to-pink-500 bg-clip-text text-transparent">ResellerHub</span>
+            <span className="text-2xl font-bold bg-gradient-to-r from-primary to-pink-500 bg-clip-text text-transparent">ResellerHub</span>
           </div>
 
-          <div className="bg-white/80 backdrop-blur-sm rounded-3xl shadow-2xl shadow-pink-100/30 border border-white/50 p-8">
+          <div className="bg-background/80 backdrop-blur-sm rounded-3xl shadow-2xl shadow-primary/10 border border-border/50 p-8">
             <div className="text-center mb-8">
-              <div className="w-14 h-14 bg-gradient-to-br from-sky-100 to-pink-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                <Store className="w-7 h-7 text-pink-500" />
+              <div className="w-14 h-14 bg-gradient-to-br from-primary/10 to-pink-500/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <Store className="w-7 h-7 text-primary" />
               </div>
-              <h1 className="text-2xl font-bold text-gray-800 mb-2">ยินดีต้อนรับกลับ</h1>
-              <p className="text-gray-500 mb-6">เข้าสู่ระบบเพื่อจัดการร้านของคุณ</p>
+              <h1 className="text-2xl font-bold text-foreground mb-2">ยินดีต้อนรับกลับ</h1>
+              <p className="text-muted-foreground mb-6">เข้าสู่ระบบเพื่อจัดการร้านของคุณ</p>
             </div>
 
 
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700">อีเมล</label>
-                <div className="relative">
-                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                  <Input type="email" placeholder="your@email.com" value={email} onChange={(e) => setEmail(e.target.value)} className="pl-12 h-12 bg-white border-gray-200 rounded-xl focus:border-pink-400 focus:ring-pink-400" required />
+            <form onSubmit={handleSubmit} className="space-y-6 relative z-10">
+              <div className="space-y-2.5">
+                <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest ml-1">อีเมล</label>
+                <div className="relative group">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <Mail className="w-5 h-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                  </div>
+                  <Input type="email" placeholder="your@email.com" value={email} onChange={(e) => setEmail(e.target.value)} className="pl-12 h-14 bg-muted/30 border-border rounded-2xl focus:border-primary focus:ring-primary/20 focus:bg-background transition-all" required />
                 </div>
               </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700">รหัสผ่าน</label>
-                <div className="relative">
-                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                  <Input type="password" placeholder="รหัสผ่านของคุณ" value={password} onChange={(e) => setPassword(e.target.value)} className="pl-12 h-12 bg-white border-gray-200 rounded-xl focus:border-pink-400 focus:ring-pink-400" required />
+              <div className="space-y-2.5">
+                <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest ml-1">รหัสผ่าน</label>
+                <div className="relative group">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <Lock className="w-5 h-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                  </div>
+                  <Input type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} className="pl-12 h-14 bg-muted/30 border-border rounded-2xl focus:border-primary focus:ring-primary/20 focus:bg-background transition-all" required />
                 </div>
               </div>
-              {error && <div className="bg-red-50 text-red-600 text-sm p-3 rounded-xl border border-red-100">{error}</div>}
-              <Button type="submit" disabled={isLoading} className="w-full h-12 bg-gradient-to-r from-sky-500 via-pink-500 to-purple-500 hover:from-sky-600 hover:via-pink-600 hover:to-purple-600 text-white font-medium text-base rounded-xl shadow-lg shadow-pink-200/50">
+              {error && <div className="bg-destructive/10 text-destructive text-sm p-4 rounded-2xl border border-destructive/20 font-medium animate-shake">{error}</div>}
+              <Button type="submit" disabled={isLoading} className="w-full h-14 bg-gradient-to-r from-primary via-pink-500 to-purple-600 hover:scale-[1.02] active:scale-[0.98] transition-all text-white font-bold text-lg rounded-2xl shadow-xl shadow-primary/20 overflow-hidden relative group">
+                <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
                 {isLoading
-                  ? <span className="flex items-center gap-2"><span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />กำลังเข้าสู่ระบบ...</span>
-                  : <span className="flex items-center gap-2">เข้าสู่ระบบ <ArrowRight className="w-5 h-5" /></span>}
+                  ? <span className="flex items-center gap-2 relative z-10"><span className="w-5 h-5 border-3 border-white/30 border-t-white rounded-full animate-spin" />กำลังตรวจสอบ...</span>
+                  : <span className="flex items-center gap-2 relative z-10">เข้าสู่ระบบ <ArrowRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" /></span>}
               </Button>
             </form>
 
-            <div className="mt-6 text-center space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="flex-1 h-px bg-gray-100" />
-                <span className="text-xs text-gray-400">หรือ</span>
-                <div className="flex-1 h-px bg-gray-100" />
+            <div className="mt-8 text-center space-y-4 relative z-10">
+              <div className="flex items-center gap-4">
+                <div className="flex-1 h-px bg-border/50" />
+                <span className="text-[10px] text-muted-foreground uppercase font-black tracking-[0.2em]">Socialize</span>
+                <div className="flex-1 h-px bg-border/50" />
               </div>
-              <button type="button" onClick={() => router.push('/register')} className="w-full h-12 rounded-xl border-2 border-pink-200 text-pink-600 font-semibold text-sm hover:bg-pink-50 transition-colors flex items-center justify-center gap-2">
-                <Store className="w-4 h-4" /> สมัครเป็นตัวแทนฟรี →
+              <button type="button" onClick={() => router.push('/register')} className="w-full h-14 rounded-2xl border-2 border-primary/20 text-primary font-bold text-sm hover:bg-primary/5 transition-all flex items-center justify-center gap-2 group">
+                <Store className="w-5 h-5 group-hover:scale-110 transition-transform" /> สมัครเป็นตัวแทนฟรี <span className="group-hover:translate-x-1 transition-transform">→</span>
               </button>
-              <p className="text-xs text-gray-400 flex items-center justify-center gap-1.5">
-                <Lock className="w-3.5 h-3.5" /> เชื่อมต่อฐานข้อมูลระบบ (Database)
-              </p>
+              <div className="flex items-center justify-center gap-2 py-2">
+                <div className="w-1.5 h-1.5 bg-primary/40 rounded-full" />
+                <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest flex items-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5" /> Secure Enterprise Access
+                </p>
+                <div className="w-1.5 h-1.5 bg-primary/40 rounded-full" />
+              </div>
             </div>
           </div>
         </div>

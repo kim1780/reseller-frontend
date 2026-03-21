@@ -3,6 +3,10 @@
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { api } from '@/lib/api'
+import { Card, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { ShoppingCart, Package, ChevronLeft, Store, Plus, Minus, Check, CheckCircle, ArrowRight, Loader2 } from 'lucide-react'
 
 interface ShopProduct {
   id: number
@@ -28,31 +32,6 @@ interface CartItem {
   quantity: number
 }
 
-const S: Record<string, React.CSSProperties> = {
-  page: { minHeight: '100vh', background: 'linear-gradient(135deg, #faf5ff 0%, #ede9fe 40%, #e0f2fe 100%)', fontFamily: "'Nunito', sans-serif", position: 'relative', overflowX: 'hidden' },
-  blob1: { position: 'fixed', top: -80, right: -80, width: 320, height: 320, borderRadius: '50%', background: 'rgba(196,181,253,0.35)', filter: 'blur(60px)', zIndex: 0, pointerEvents: 'none' },
-  blob2: { position: 'fixed', bottom: -60, left: -60, width: 280, height: 280, borderRadius: '50%', background: 'rgba(186,230,253,0.4)', filter: 'blur(50px)', zIndex: 0, pointerEvents: 'none' },
-  blob3: { position: 'fixed', top: '40%', left: '30%', width: 200, height: 200, borderRadius: '50%', background: 'rgba(251,207,232,0.3)', filter: 'blur(50px)', zIndex: 0, pointerEvents: 'none' },
-  header: { position: 'sticky', top: 0, zIndex: 100, background: 'rgba(255,255,255,0.75)', backdropFilter: 'blur(20px)', borderBottom: '1px solid rgba(139,92,246,0.1)', boxShadow: '0 2px 20px rgba(139,92,246,0.08)' },
-  headerInner: { maxWidth: 960, margin: '0 auto', padding: '16px 24px', display: 'flex', alignItems: 'center', gap: 16 },
-  shopAvatar: { width: 52, height: 52, borderRadius: 16, background: 'linear-gradient(135deg, #c4b5fd, #a5f3fc)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, flexShrink: 0, boxShadow: '0 4px 14px rgba(139,92,246,0.25)' },
-  shopLabel: { fontSize: 11, color: '#a78bfa', fontWeight: 700, textTransform: 'uppercase' as const, letterSpacing: 2, marginBottom: 3 },
-  shopName: { fontSize: 22, fontWeight: 900, color: '#3730a3', lineHeight: 1.2 },
-  content: { maxWidth: 960, margin: '0 auto', padding: '32px 24px 160px', position: 'relative', zIndex: 1 },
-  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 20 },
-  card: { background: 'rgba(255,255,255,0.85)', backdropFilter: 'blur(12px)', borderRadius: 20, overflow: 'hidden', border: '1.5px solid rgba(196,181,253,0.4)', boxShadow: '0 4px 20px rgba(139,92,246,0.08)', transition: 'transform 0.2s ease, box-shadow 0.2s ease' },
-  imgWrap: { height: 180, background: 'linear-gradient(135deg, #f5f3ff, #ede9fe)', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' as const, overflow: 'hidden' },
-  img: { width: '100%', height: '100%', objectFit: 'cover' as const },
-  outBadge: { position: 'absolute' as const, top: 12, right: 12, background: 'rgba(239,68,68,0.9)', color: '#fff', fontSize: 11, fontWeight: 700, padding: '4px 10px', borderRadius: 999 },
-  cardBody: { padding: '16px 20px 20px' },
-  productName: { fontSize: 15, fontWeight: 700, color: '#3730a3', marginBottom: 6, lineHeight: 1.4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const },
-  price: { fontSize: 22, fontWeight: 900, color: '#7c3aed', marginBottom: 4 },
-  stockText: { fontSize: 12, fontWeight: 600, color: '#a78bfa', marginBottom: 12 },
-  outBtn: { width: '100%', padding: '11px 0', background: '#f3f4f6', color: '#9ca3af', border: '1.5px solid #e5e7eb', borderRadius: 12, fontSize: 14, fontWeight: 700, cursor: 'not-allowed' as const, fontFamily: "'Nunito', sans-serif" },
-  loadWrap: { minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg, #faf5ff, #ede9fe)', fontFamily: "'Nunito', sans-serif" },
-  footer: { textAlign: 'center' as const, marginTop: 48, color: '#c4b5fd', fontSize: 12, fontWeight: 600 },
-}
-
 export default function ShopPage() {
   const params = useParams()
   const router = useRouter()
@@ -64,6 +43,10 @@ export default function ShopPage() {
   const [cart, setCart] = useState<CartItem[]>([])
   const [cartOpen, setCartOpen] = useState(false)
   const [addedId, setAddedId] = useState<number | null>(null)
+  const [page, setPage] = useState(1)
+  const PAGE_SIZE = 8
+
+  useEffect(() => { setPage(1) }, [slug])
 
   useEffect(() => {
     api.getShop(slug)
@@ -107,201 +90,270 @@ export default function ShopPage() {
   }
 
   if (loading) return (
-    <div style={S.loadWrap}>
-      <style>{`@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap'); @keyframes spin { to { transform: rotate(360deg) } }`}</style>
-      <div style={{ textAlign: 'center' }}>
-        <div style={{ width: 44, height: 44, borderRadius: '50%', border: '4px solid #e9d5ff', borderTopColor: '#7c3aed', animation: 'spin 0.7s linear infinite', margin: '0 auto 16px' }} />
-        <p style={{ color: '#a78bfa', fontSize: 14, fontWeight: 600 }}>กำลังโหลดร้านค้า...</p>
-      </div>
+    <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5 flex flex-col items-center justify-center p-6 text-center">
+      <Loader2 className="w-12 h-12 text-primary animate-spin mb-4" strokeWidth={3} />
+      <p className="text-muted-foreground font-bold animate-pulse">กำลังโหลดร้านค้า...</p>
     </div>
   )
 
   if (error) return (
-    <div style={S.loadWrap}>
-      <style>{`@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');`}</style>
-      <div style={{ textAlign: 'center', background: 'rgba(255,255,255,0.8)', borderRadius: 24, padding: 40, border: '1.5px solid rgba(196,181,253,0.4)' }}>
-        <div style={{ fontSize: 56, marginBottom: 16 }}>🏪</div>
-        <h2 style={{ fontSize: 20, fontWeight: 800, color: '#3730a3', marginBottom: 8 }}>ไม่พบร้านค้านี้</h2>
-        <p style={{ color: '#9090b0', fontSize: 14 }}>URL ของร้านค้าอาจไม่ถูกต้อง</p>
-      </div>
+    <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5 flex flex-col items-center justify-center p-6 text-center">
+      <Card className="max-w-md w-full p-10 rounded-[2.5rem] border-2 border-dashed border-primary/20 bg-background/50 backdrop-blur-xl">
+        <Store className="w-20 h-20 text-muted-foreground/30 mx-auto mb-6" />
+        <h2 className="text-2xl font-black text-foreground mb-2">ไม่พบร้านค้านี้</h2>
+        <p className="text-muted-foreground font-medium mb-8">URL ของร้านค้าอาจไม่ถูกต้อง หรือร้านค้าอาจถูกปิดไปแล้ว</p>
+        <Button onClick={() => router.push('/')} variant="outline" className="rounded-2xl h-12 px-8 font-bold">กลับหน้าหลัก</Button>
+      </Card>
     </div>
   )
 
   return (
-    <div style={S.page}>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
-        @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes spin { to { transform: rotate(360deg) } }
-        @keyframes pop { 0%,100%{transform:scale(1)} 50%{transform:scale(1.25)} }
-        @keyframes slideUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
-        .s-card:hover { transform: translateY(-4px) !important; box-shadow: 0 16px 40px rgba(139,92,246,0.18) !important; }
-        .add-btn:hover { transform: scale(1.03); box-shadow: 0 6px 20px rgba(99,102,241,0.45) !important; }
-        .cart-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(99,102,241,0.5) !important; }
-        .qty-mini:hover { background: #f5f3ff !important; border-color: #a78bfa !important; }
-        ::-webkit-scrollbar{width:6px} ::-webkit-scrollbar-track{background:#f5f3ff} ::-webkit-scrollbar-thumb{background:#c4b5fd;border-radius:3px}
-      `}</style>
-
-      <div style={S.blob1} /><div style={S.blob2} /><div style={S.blob3} />
+    <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5 font-sans relative overflow-x-hidden pb-32">
+      {/* Background Decor */}
+      <div className="fixed -top-20 -right-20 w-96 h-96 bg-primary/10 rounded-full blur-[100px] pointer-events-none" />
+      <div className="fixed -bottom-20 -left-20 w-80 h-80 bg-secondary/10 rounded-full blur-[100px] pointer-events-none" />
+      <div className="fixed top-1/2 left-1/4 w-40 h-40 bg-pink-500/10 rounded-full blur-[60px] pointer-events-none" />
 
       {/* Header */}
-      <div style={S.header}>
-        <div style={S.headerInner}>
-          <div style={S.shopAvatar}>🏪</div>
-          <div>
-            <p style={S.shopLabel}>ร้านค้าของ</p>
-            <h1 style={S.shopName}>{shop?.shopName}</h1>
+      <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/50 shadow-lg shadow-primary/5">
+        <div className="max-w-5xl mx-auto px-6 py-4 flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full hover:bg-primary/10 hover:text-primary shrink-0 transition-colors">
+            <ChevronLeft className="w-6 h-6" />
+          </Button>
+          <div className="w-14 h-14 bg-gradient-to-br from-primary to-indigo-600 rounded-2xl flex items-center justify-center text-white text-2xl shadow-lg shadow-primary/20 shrink-0">
+            <Store className="w-7 h-7" />
           </div>
-          {/* Cart icon badge */}
-          <button
+          <div className="flex-1 min-w-0">
+            <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-0.5">ร้านค้าของ</p>
+            <h1 className="text-xl font-black text-foreground truncate">{shop?.shopName}</h1>
+          </div>
+          
+          <Button
             onClick={() => setCartOpen(true)}
-            style={{ marginLeft: 'auto', position: 'relative', background: totalCartItems > 0 ? 'linear-gradient(135deg,#8b5cf6,#6366f1)' : 'rgba(245,243,255,0.9)', border: totalCartItems > 0 ? 'none' : '1.5px solid #c4b5fd', borderRadius: 16, padding: '10px 18px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, transition: 'all 0.2s', boxShadow: totalCartItems > 0 ? '0 4px 16px rgba(99,102,241,0.35)' : 'none' }}
+            size="lg"
+            className={`rounded-2xl px-5 h-14 flex items-center gap-3 transition-all relative ${totalCartItems > 0 ? 'bg-gradient-to-r from-primary to-indigo-600 text-white shadow-lg shadow-primary/25 hover:scale-105' : 'bg-muted/50 border-2 border-border/50 text-muted-foreground hover:bg-muted'}`}
           >
-            <span style={{ fontSize: 20 }}>🛒</span>
-            {totalCartItems > 0 && (
-              <>
-                <span style={{ color: '#fff', fontWeight: 800, fontSize: 14 }}>{totalCartItems} ชิ้น</span>
-                <span style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, fontWeight: 700 }}>฿{totalCartPrice.toLocaleString('th-TH', { minimumFractionDigits: 0 })}</span>
-              </>
+            <ShoppingCart className={totalCartItems > 0 ? 'animate-bounce' : ''} />
+            {totalCartItems > 0 ? (
+              <div className="flex flex-col items-start leading-none gap-1">
+                <span className="text-xs font-black opacity-90">{totalCartItems} ชิ้น</span>
+                <span className="text-sm font-black">฿{totalCartPrice.toLocaleString()}</span>
+              </div>
+            ) : (
+              <span className="font-bold">ตะกร้า</span>
             )}
-            {totalCartItems === 0 && <span style={{ color: '#7c3aed', fontWeight: 700, fontSize: 13 }}>ตะกร้า</span>}
-          </button>
+          </Button>
         </div>
-      </div>
+      </header>
 
-      {/* Product Grid */}
-      <div style={S.content}>
-        <div style={S.grid}>
-          {shop?.products.map((product, idx) => {
+      {/* Content */}
+      <main className="max-w-5xl mx-auto px-6 py-10 relative z-10">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {shop?.products.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((product, idx) => {
             const stock = product.product?.stock ?? product.stock ?? 0
             const isOut = stock <= 0
             const inCart = getCartQty(product.id)
             const isAdded = addedId === product.id
 
             return (
-              <div key={product.id} className="s-card" style={{ ...S.card, opacity: isOut ? 0.65 : 1, animation: `fadeUp 0.4s ease ${idx * 0.07}s both` }}>
-                <div style={S.imgWrap}>
-                  {product.product?.productImage
-                    ? <img src={product.product.productImage} alt="" style={S.img} />
-                    : <span style={{ fontSize: 48 }}>📦</span>}
-                  {isOut && <div style={S.outBadge}>สินค้าหมด</div>}
-                  {inCart > 0 && (
-                    <div style={{ position: 'absolute', top: 12, left: 12, background: 'rgba(99,102,241,0.9)', color: '#fff', fontSize: 12, fontWeight: 800, padding: '4px 10px', borderRadius: 999, backdropFilter: 'blur(4px)' }}>
-                      ในตะกร้า {inCart} ชิ้น
+              <Card 
+                key={product.id} 
+                className={`group border-border/50 bg-background/80 backdrop-blur-md rounded-3xl overflow-hidden shadow-xl shadow-primary/5 hover:shadow-primary/10 hover:-translate-y-2 transition-all duration-300 animate-in fade-in slide-in-from-bottom-4 delay-[${idx * 50}ms] ${isOut ? 'opacity-60 grayscale' : ''}`}
+              >
+                <CardContent className="p-0 flex flex-col h-full">
+                  <div className="aspect-square bg-muted relative overflow-hidden flex items-center justify-center">
+                    {product.product?.productImage ? (
+                      <img src={product.product.productImage} alt="" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
+                    ) : (
+                      <Package className="w-16 h-16 text-muted-foreground/20" />
+                    )}
+                    {isOut && (
+                      <div className="absolute inset-0 bg-background/60 flex items-center justify-center">
+                        <Badge variant="destructive" className="px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest translate-y-2">สินค้าหมด</Badge>
+                      </div>
+                    )}
+                    {inCart > 0 && (
+                      <div className="absolute top-4 left-4">
+                        <Badge className="bg-primary text-white font-black px-3 py-1 rounded-full shadow-lg">
+                          ในตะกร้า {inCart}
+                        </Badge>
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-5 flex flex-col flex-1">
+                    <h3 className="font-bold text-foreground mb-1 truncate">{product.product?.productName || `สินค้า #${product.productId}`}</h3>
+                    <div className="flex items-baseline gap-1 mb-4">
+                      <span className="text-2xl font-black text-primary">฿{Number(product.sellingPrice).toLocaleString()}</span>
                     </div>
-                  )}
-                </div>
-                <div style={S.cardBody}>
-                  <p style={S.productName}>{product.product?.productName || `สินค้า #${product.productId}`}</p>
-                  <p style={S.price}>฿{Number(product.sellingPrice).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</p>
-                  {!isOut && <p style={S.stockText}>คงเหลือ {stock} ชิ้น</p>}
+                    
+                    {!isOut && (
+                      <div className="flex items-center gap-1.5 mb-6">
+                        <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
+                        <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">คงเหลือ {stock} ชิ้น</span>
+                      </div>
+                    )}
 
-                  {isOut ? (
-                    <button disabled style={S.outBtn}>สินค้าหมดแล้ว</button>
-                  ) : inCart > 0 ? (
-                    /* ปุ่ม +/- เมื่อมีในตะกร้าแล้ว */
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <button className="qty-mini" onClick={() => updateQty(product.id, inCart - 1)}
-                        style={{ flex: 1, padding: '10px 0', borderRadius: 12, border: '2px solid #e9d5ff', background: '#faf5ff', color: '#7c3aed', fontSize: 20, fontWeight: 700, cursor: 'pointer', fontFamily: "'Nunito',sans-serif" }}>
-                        −
-                      </button>
-                      <span style={{ minWidth: 32, textAlign: 'center', fontWeight: 900, fontSize: 16, color: '#3730a3' }}>{inCart}</span>
-                      <button className="qty-mini" onClick={() => updateQty(product.id, Math.min(inCart + 1, stock))}
-                        style={{ flex: 1, padding: '10px 0', borderRadius: 12, border: '2px solid #e9d5ff', background: '#faf5ff', color: '#7c3aed', fontSize: 20, fontWeight: 700, cursor: 'pointer', fontFamily: "'Nunito',sans-serif" }}>
-                        +
-                      </button>
+                    <div className="mt-auto">
+                      {isOut ? (
+                        <Button disabled className="w-full rounded-2xl h-12 bg-muted text-muted-foreground font-bold">สินค้าหมดแล้ว</Button>
+                      ) : inCart > 0 ? (
+                        <div className="flex items-center gap-3 bg-muted/50 p-1.5 rounded-2xl border border-border/50">
+                          <Button size="icon" variant="ghost" onClick={() => updateQty(product.id, inCart - 1)} className="rounded-xl h-9 w-9 bg-background text-primary hover:bg-primary/10">
+                            <Minus className="w-4 h-4" />
+                          </Button>
+                          <span className="flex-1 text-center font-black text-foreground">{inCart}</span>
+                          <Button size="icon" variant="ghost" onClick={() => addToCart(product)} className="rounded-xl h-9 w-9 bg-background text-primary hover:bg-primary/10">
+                            <Plus className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <Button
+                          onClick={() => addToCart(product)}
+                          className={`w-full h-12 rounded-2xl font-black transition-all ${isAdded ? 'bg-emerald-500 hover:bg-emerald-600 text-white' : 'bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/20'}`}
+                        >
+                          {isAdded ? (
+                            <span className="flex items-center gap-2"><Check className="w-5 h-5" /> เพิ่มแล้ว!</span>
+                          ) : (
+                            <span className="flex items-center gap-2">🛒 ลงตะกร้า</span>
+                          )}
+                        </Button>
+                      )}
                     </div>
-                  ) : (
-                    <button className="add-btn" onClick={() => addToCart(product)}
-                      style={{ width: '100%', padding: '11px 0', background: isAdded ? 'linear-gradient(135deg,#10b981,#059669)' : 'linear-gradient(135deg, #8b5cf6, #6366f1)', color: '#fff', border: 'none', borderRadius: 12, fontSize: 14, fontWeight: 700, cursor: 'pointer', boxShadow: '0 4px 14px rgba(99,102,241,0.35)', fontFamily: "'Nunito', sans-serif", transition: 'all 0.2s', animation: isAdded ? 'pop 0.3s ease' : 'none' }}>
-                      {isAdded ? '✓ เพิ่มแล้ว!' : '🛒 เพิ่มลงตะกร้า'}
-                    </button>
-                  )}
-                </div>
-              </div>
+                  </div>
+                </CardContent>
+              </Card>
             )
           })}
         </div>
-        <p style={S.footer}>Powered by ResellerHub ✨</p>
-      </div>
 
-      {/* Floating checkout bar */}
+        {/* Pagination */}
+        {shop && shop.products.length > PAGE_SIZE && (
+          <div className="flex justify-center items-center gap-3 mt-16">
+            <Button
+              variant="outline"
+              disabled={page === 1}
+              onClick={() => { setPage(p => p - 1); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
+              className="rounded-2xl px-6 h-12 font-bold"
+            >
+              ย้อนกลับ
+            </Button>
+            {Array.from({ length: Math.ceil(shop.products.length / PAGE_SIZE) }, (_, i) => i + 1).map(p => (
+              <Button
+                key={p}
+                variant={page === p ? 'default' : 'outline'}
+                onClick={() => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
+                className={`w-12 h-12 rounded-2xl font-black ${page === p ? 'shadow-lg shadow-primary/20' : ''}`}
+              >
+                {p}
+              </Button>
+            ))}
+            <Button
+              variant="outline"
+              disabled={page === Math.ceil(shop.products.length / PAGE_SIZE)}
+              onClick={() => { setPage(p => p + 1); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
+              className="rounded-2xl px-6 h-12 font-bold"
+            >
+              ถัดไป
+            </Button>
+          </div>
+        )}
+
+        <div className="mt-24 text-center">
+          <div className="inline-flex items-center gap-2 px-4 py-2 bg-primary/5 rounded-full border border-primary/10">
+            <CheckCircle className="w-4 h-4 text-primary" />
+            <span className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Powered by ResellerHub ✨</span>
+          </div>
+        </div>
+      </main>
+
+      {/* Floating Checkout */}
       {totalCartItems > 0 && (
-        <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 200, padding: '16px 20px', background: 'rgba(255,255,255,0.85)', backdropFilter: 'blur(20px)', borderTop: '1.5px solid rgba(196,181,253,0.4)', boxShadow: '0 -8px 32px rgba(139,92,246,0.15)', animation: 'slideUp 0.3s ease' }}>
-          <div style={{ maxWidth: 560, margin: '0 auto', display: 'flex', gap: 12, alignItems: 'center' }}>
-            <div style={{ flex: 1 }}>
-              <p style={{ fontSize: 13, color: '#a78bfa', fontWeight: 700, marginBottom: 2 }}>{totalCartItems} รายการในตะกร้า</p>
-              <p style={{ fontSize: 22, fontWeight: 900, color: '#7c3aed', lineHeight: 1 }}>
-                ฿{totalCartPrice.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-              </p>
+        <div className="fixed bottom-0 left-0 right-0 z-[60] px-6 py-6 bg-background/80 backdrop-blur-3xl border-t border-border/50 shadow-[0_-20px_50px_rgba(0,0,0,0.1)] animate-in slide-in-from-bottom-full duration-500">
+          <div className="max-w-xl mx-auto flex items-center justify-between gap-6">
+            <div className="flex flex-col">
+              <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-1">{totalCartItems} รายการเดี๋ยวนี้</span>
+              <span className="text-3xl font-black text-primary">฿{totalCartPrice.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</span>
             </div>
-            <button className="cart-btn" onClick={goCheckout}
-              style={{ padding: '14px 28px', background: 'linear-gradient(135deg,#8b5cf6,#6366f1)', color: '#fff', border: 'none', borderRadius: 16, fontSize: 15, fontWeight: 800, cursor: 'pointer', boxShadow: '0 6px 20px rgba(99,102,241,0.4)', fontFamily: "'Nunito',sans-serif", whiteSpace: 'nowrap' }}>
-              สั่งซื้อ →
-            </button>
+            <Button onClick={goCheckout} size="lg" className="h-16 px-10 rounded-[2rem] bg-gradient-to-r from-primary to-indigo-600 text-white font-black text-lg shadow-2xl shadow-primary/30 hover:scale-105 active:scale-95 transition-all group">
+              สั่งซื้อเลย <ArrowRight className="w-6 h-6 ml-2 group-hover:translate-x-2 transition-transform" strokeWidth={3} />
+            </Button>
           </div>
         </div>
       )}
 
-      {/* Cart Drawer */}
+      {/* Cart Slider */}
       {cartOpen && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 300 }}>
-          <div onClick={() => setCartOpen(false)} style={{ position: 'absolute', inset: 0, background: 'rgba(55,48,163,0.3)', backdropFilter: 'blur(4px)' }} />
-          <div style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: '100%', maxWidth: 400, background: 'rgba(255,255,255,0.97)', boxShadow: '-8px 0 40px rgba(139,92,246,0.2)', display: 'flex', flexDirection: 'column', animation: 'slideUp 0.25s ease' }}>
-            <div style={{ padding: '24px 20px 16px', borderBottom: '1px solid rgba(196,181,253,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <h2 style={{ fontSize: 20, fontWeight: 900, color: '#3730a3' }}>🛒 ตะกร้าสินค้า</h2>
-              <button onClick={() => setCartOpen(false)} style={{ background: 'none', border: 'none', fontSize: 22, cursor: 'pointer', color: '#a78bfa' }}>✕</button>
-            </div>
-
-            <div style={{ flex: 1, overflowY: 'auto', padding: '16px 20px' }}>
-              {cart.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '48px 0', color: '#c4b5fd' }}>
-                  <div style={{ fontSize: 48, marginBottom: 12 }}>🛒</div>
-                  <p style={{ fontWeight: 700 }}>ตะกร้าว่างอยู่</p>
+        <div className="fixed inset-0 z-[100] overflow-hidden">
+          <div className="absolute inset-0 bg-background/40 backdrop-blur-sm transition-opacity animate-in fade-in duration-300" onClick={() => setCartOpen(false)} />
+          <div className="absolute inset-y-0 right-0 max-w-md w-full bg-background border-l border-border/50 shadow-2xl animate-in slide-in-from-right-full duration-500 ease-out">
+            <div className="flex flex-col h-full">
+              <div className="p-6 border-b border-border/50 flex items-center justify-between bg-muted/30">
+                <div className="flex items-center gap-3">
+                  <ShoppingCart className="w-6 h-6 text-primary" />
+                  <h2 className="text-xl font-black text-foreground">ตะกร้าสินค้า</h2>
                 </div>
-              ) : cart.map(item => {
-                const stock = item.product.product?.stock ?? item.product.stock ?? 0
-                return (
-                  <div key={item.product.id} style={{ display: 'flex', gap: 12, padding: '14px 0', borderBottom: '1px solid rgba(196,181,253,0.2)' }}>
-                    <div style={{ width: 52, height: 52, borderRadius: 12, background: 'linear-gradient(135deg,#f5f3ff,#ede9fe)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'hidden', border: '1.5px solid rgba(196,181,253,0.3)' }}>
-                      {item.product.product?.productImage
-                        ? <img src={item.product.product.productImage} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                        : <span style={{ fontSize: 22 }}>📦</span>}
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <p style={{ fontSize: 14, fontWeight: 700, color: '#3730a3', marginBottom: 4, lineHeight: 1.3 }}>
-                        {item.product.product?.productName || `สินค้า #${item.product.productId}`}
-                      </p>
-                      <p style={{ fontSize: 13, color: '#7c3aed', fontWeight: 800 }}>
-                        ฿{(Number(item.product.sellingPrice) * item.quantity).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                      </p>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
-                        <button onClick={() => updateQty(item.product.id, item.quantity - 1)}
-                          style={{ width: 30, height: 30, borderRadius: 8, border: '1.5px solid #e9d5ff', background: '#faf5ff', color: '#7c3aed', fontSize: 16, fontWeight: 700, cursor: 'pointer' }}>−</button>
-                        <span style={{ minWidth: 24, textAlign: 'center', fontWeight: 900, color: '#3730a3' }}>{item.quantity}</span>
-                        <button onClick={() => updateQty(item.product.id, Math.min(item.quantity + 1, stock))}
-                          style={{ width: 30, height: 30, borderRadius: 8, border: '1.5px solid #e9d5ff', background: '#faf5ff', color: '#7c3aed', fontSize: 16, fontWeight: 700, cursor: 'pointer' }}>+</button>
-                      </div>
-                    </div>
-                    <button onClick={() => removeFromCart(item.product.id)}
-                      style={{ background: 'none', border: 'none', color: '#fca5a5', fontSize: 18, cursor: 'pointer', alignSelf: 'flex-start', padding: 4 }}>🗑</button>
-                  </div>
-                )
-              })}
-            </div>
-
-            {cart.length > 0 && (
-              <div style={{ padding: '16px 20px 24px', borderTop: '1px solid rgba(196,181,253,0.3)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
-                  <span style={{ color: '#9090b0', fontWeight: 700 }}>รวมทั้งหมด</span>
-                  <span style={{ fontSize: 22, fontWeight: 900, color: '#7c3aed' }}>฿{totalCartPrice.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</span>
-                </div>
-                <button onClick={() => { setCartOpen(false); goCheckout() }}
-                  style={{ width: '100%', padding: '14px', background: 'linear-gradient(135deg,#8b5cf6,#6366f1)', color: '#fff', border: 'none', borderRadius: 14, fontSize: 15, fontWeight: 800, cursor: 'pointer', boxShadow: '0 6px 20px rgba(99,102,241,0.4)', fontFamily: "'Nunito',sans-serif" }}>
-                  สั่งซื้อ ({totalCartItems} รายการ) →
-                </button>
+                <Button variant="ghost" size="icon" onClick={() => setCartOpen(false)} className="rounded-full hover:bg-destructive/10 hover:text-destructive">
+                  <Plus className="w-6 h-6 rotate-45" />
+                </Button>
               </div>
-            )}
+
+              <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                {cart.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center h-full text-center space-y-4">
+                    <div className="w-24 h-24 bg-muted rounded-full flex items-center justify-center">
+                      <ShoppingCart className="w-12 h-12 text-muted-foreground/30" />
+                    </div>
+                    <p className="font-bold text-muted-foreground">ตะกร้าว่างเปล่า</p>
+                    <Button variant="outline" onClick={() => setCartOpen(false)} className="rounded-2xl font-bold">ไปช้อปปิ้งกัน</Button>
+                  </div>
+                ) : cart.map(item => {
+                  const stock = item.product.product?.stock ?? item.product.stock ?? 0
+                  return (
+                    <div key={item.product.id} className="flex gap-4 p-4 rounded-3xl bg-muted/40 border border-border/10 group">
+                      <div className="w-20 h-20 bg-background rounded-2xl overflow-hidden shadow-sm border border-border/50 shrink-0">
+                        {item.product.product?.productImage ? (
+                          <img src={item.product.product.productImage} className="w-full h-full object-cover" alt="" />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-muted-foreground/20 italic text-xs">No image</div>
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h4 className="font-bold text-foreground text-sm truncate mb-1">
+                          {item.product.product?.productName || `สินค้า #${item.product.productId}`}
+                        </h4>
+                        <p className="text-lg font-black text-primary mb-3">
+                          ฿{(Number(item.product.sellingPrice) * item.quantity).toLocaleString()}
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <Button size="icon" variant="outline" onClick={() => updateQty(item.product.id, item.quantity - 1)} className="w-8 h-8 rounded-lg border-border/50">
+                            <Minus className="w-3 h-3" />
+                          </Button>
+                          <span className="w-8 text-center text-sm font-black">{item.quantity}</span>
+                          <Button size="icon" variant="outline" onClick={() => updateQty(item.product.id, Math.min(item.quantity + 1, stock))} className="w-8 h-8 rounded-lg border-border/50">
+                            <Plus className="w-3 h-3" />
+                          </Button>
+                        </div>
+                      </div>
+                      <Button variant="ghost" size="icon" onClick={() => removeFromCart(item.product.id)} className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-xl shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Plus className="w-5 h-5 rotate-45" />
+                      </Button>
+                    </div>
+                  )
+                })}
+              </div>
+
+              {cart.length > 0 && (
+                <div className="p-8 border-t border-border/50 bg-muted/30">
+                  <div className="flex justify-between items-center mb-6 px-2">
+                    <span className="font-bold text-muted-foreground uppercase text-xs tracking-widest">ยอดรวมทั้งหมด</span>
+                    <span className="text-2xl font-black text-primary">฿{totalCartPrice.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</span>
+                  </div>
+                  <Button onClick={() => { setCartOpen(false); goCheckout() }} className="w-full h-16 rounded-[2rem] bg-gradient-to-r from-primary to-indigo-600 text-white font-black text-lg shadow-xl shadow-primary/25 hover:scale-[1.02] active:scale-95 transition-all">
+                    ยืนยันการสั่งซื้อ ({totalCartItems})
+                  </Button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}

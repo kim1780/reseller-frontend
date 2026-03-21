@@ -21,9 +21,11 @@ export default function ResellerOrders() {
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [selectedOrder, setSelectedOrder] = useState<any | null>(null)
+  const [page, setPage] = useState(1)
+  const PAGE_SIZE = 10
 
   const { data: orders = [], isLoading } = useShopOrders(user?.shopId)
-  const { data: orderItems = [], isLoading: itemsLoading } = useOrderItems(selectedOrder?.id ?? null)
+  const { data: orderItems = [], isLoading: itemsLoading } = useOrderItems(selectedOrder?.id ?? null, user?.shopId)
   const updateStatusMutation = useUpdateOrderStatus()
 
   if (authLoading) {
@@ -53,6 +55,9 @@ export default function ResellerOrders() {
     return matchSearch && matchStatus
   })
 
+  const totalPages = Math.ceil(filteredOrders.length / PAGE_SIZE)
+  const paginatedOrders = filteredOrders.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+
   const getStatusBadge = (status: string) => {
     const config: Record<string, { style: string; icon: React.ReactNode; label: string }> = {
       'รอชำระเงิน':  { style: 'bg-orange-100 text-orange-700', icon: <Clock className="w-3 h-3" />, label: 'รอชำระเงิน' },
@@ -79,31 +84,31 @@ export default function ResellerOrders() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Orders</h1>
-        <p className="text-gray-500">ออเดอร์ทั้งหมดของร้านคุณ</p>
+        <h1 className="text-2xl font-bold text-foreground">Orders</h1>
+        <p className="text-muted-foreground">ออเดอร์ทั้งหมดของร้านคุณ</p>
       </div>
 
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: 'ทั้งหมด', value: totalOrders, color: 'bg-pink-100', icon: <ShoppingCart className="w-5 h-5 text-pink-600" /> },
-          { label: 'รอดำเนินการ', value: pendingOrders, color: 'bg-yellow-100', icon: <Clock className="w-5 h-5 text-yellow-600" /> },
-          { label: 'จัดส่งแล้ว', value: deliveredOrders, color: 'bg-green-100', icon: <CheckCircle className="w-5 h-5 text-green-600" /> },
+          { label: 'ทั้งหมด', value: totalOrders, color: 'bg-primary/10', icon: <ShoppingCart className="w-5 h-5 text-primary" /> },
+          { label: 'รอดำเนินการ', value: pendingOrders, color: 'bg-amber-500/10', icon: <Clock className="w-5 h-5 text-amber-500" /> },
+          { label: 'จัดส่งแล้ว', value: deliveredOrders, color: 'bg-emerald-500/10', icon: <CheckCircle className="w-5 h-5 text-emerald-500" /> },
         ].map((s, i) => (
-          <Card key={i} className="border-0 shadow-sm">
+          <Card key={i} className="border border-border shadow-sm rounded-2xl">
             <CardContent className="p-4">
               <div className="flex items-center gap-3">
                 <div className={`w-10 h-10 ${s.color} rounded-lg flex items-center justify-center`}>{s.icon}</div>
                 <div>
-                  <p className="text-xs text-gray-500">{s.label}</p>
-                  <p className="text-xl font-bold text-gray-900">{isLoading ? '...' : s.value}</p>
+                  <p className="text-xs text-muted-foreground">{s.label}</p>
+                  <p className="text-xl font-bold text-foreground">{isLoading ? '...' : s.value}</p>
                 </div>
               </div>
             </CardContent>
           </Card>
         ))}
-        <Card className="border-0 shadow-sm bg-gradient-to-r from-pink-500 to-pink-600 text-white">
-          <CardContent className="p-4">
+        <Card className="border-0 shadow-lg bg-gradient-to-r from-pink-500 to-pink-600 text-white rounded-2xl overflow-hidden relative">
+          <CardContent className="p-4 relative">
             <p className="text-xs text-pink-100">กำไรรวม</p>
             <p className="text-xl font-bold">{isLoading ? '...' : formatCurrency(totalProfit)}</p>
           </CardContent>
@@ -111,19 +116,19 @@ export default function ResellerOrders() {
       </div>
 
       {/* Search & Filter */}
-      <Card className="border-0 shadow-sm">
+      <Card className="border border-border shadow-sm rounded-2xl">
         <CardContent className="p-4">
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input placeholder="ค้นหาออเดอร์..." value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" />
+                onChange={(e) => { setSearchTerm(e.target.value); setPage(1) }} className="pl-10 border-border bg-background" />
             </div>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-full sm:w-44">
+            <Select value={statusFilter} onValueChange={(val) => { setStatusFilter(val); setPage(1) }}>
+              <SelectTrigger className="w-full sm:w-44 border-border bg-background">
                 <SelectValue placeholder="สถานะ" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="border-border">
                 <SelectItem value="all">ทั้งหมด</SelectItem>
                 <SelectItem value="รอชำระเงิน">รอชำระเงิน</SelectItem>
                 <SelectItem value="รอดำเนินการ">รอดำเนินการ</SelectItem>
@@ -138,47 +143,74 @@ export default function ResellerOrders() {
       </Card>
 
       {/* Orders List */}
-      <Card className="border-0 shadow-sm">
-        <CardHeader className="pb-3">
+      <Card className="border border-border shadow-sm rounded-2xl overflow-hidden">
+        <CardHeader className="pb-3 bg-muted/30 border-b border-border">
           <CardTitle className="text-lg flex items-center gap-2">
-            <ShoppingCart className="w-5 h-5 text-pink-600" />
+            <ShoppingCart className="w-5 h-5 text-primary" />
             รายการออเดอร์ ({filteredOrders.length})
           </CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
             <div className="text-center py-12">
-              <div className="w-8 h-8 border-2 border-pink-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-              <p className="text-gray-400">กำลังโหลด...</p>
+              <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+              <p className="text-muted-foreground">กำลังโหลด...</p>
             </div>
           ) : filteredOrders.length === 0 ? (
             <div className="text-center py-12">
-              <ShoppingCart className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-              <p className="text-gray-500">ไม่มีออเดอร์</p>
+              <ShoppingCart className="w-16 h-16 text-muted-foreground/30 mx-auto mb-4" />
+              <p className="text-muted-foreground">ไม่มีออเดอร์</p>
             </div>
           ) : (
             <div className="space-y-3">
-              {filteredOrders.map((order: any) => (
+              {paginatedOrders.map((order: any) => (
                 <div key={order.id}
-                  className="flex items-center justify-between p-4 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors">
+                  className="flex items-center justify-between p-4 bg-muted/30 rounded-xl hover:bg-accent/50 transition-colors border border-border/50">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="font-medium text-pink-600">{order.orderNumber}</span>
+                      <span className="font-semibold text-primary">{order.orderNumber}</span>
                       {getStatusBadge(order.status)}
                     </div>
-                    <p className="text-sm text-gray-700">{order.customerName}</p>
-                    <p className="text-xs text-gray-400 mt-1">{formatDateTime(order.createdAt)}</p>
+                    <p className="text-sm text-foreground/80 font-medium">{order.customerName}</p>
+                    <p className="text-xs text-muted-foreground mt-1">{formatDateTime(order.createdAt)}</p>
                   </div>
                   <div className="text-right ml-4">
-                    <p className="font-bold text-gray-900">{formatCurrency(order.totalAmount)}</p>
-                    <p className="text-sm text-green-600">+{formatCurrency(order.resellerProfit)}</p>
+                    <p className="font-bold text-foreground">{formatCurrency(order.totalAmount)}</p>
+                    <p className="text-sm text-emerald-500 font-bold">+{formatCurrency(order.resellerProfit)}</p>
                     <Button variant="ghost" size="sm" onClick={() => setSelectedOrder(order)}
-                      className="mt-1 text-pink-600 hover:bg-pink-50">
+                      className="mt-1 text-primary hover:bg-primary/10 rounded-lg">
                       <Eye className="w-4 h-4 mr-1" />ดูรายละเอียด
                     </Button>
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between px-2 py-4 mt-4 border-t border-border/50">
+              <p className="text-sm text-muted-foreground">
+                แสดง {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filteredOrders.length)} จาก {filteredOrders.length} รายการ
+              </p>
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="sm" onClick={() => setPage(p => p - 1)} disabled={page === 1} className="rounded-lg border-border bg-background hover:bg-muted text-foreground">
+                  ก่อนหน้า
+                </Button>
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
+                  <Button
+                    key={p}
+                    variant={p === page ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setPage(p)}
+                    className={`rounded-lg w-9 ${p === page ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'border-border bg-background hover:bg-muted text-foreground'}`}
+                  >
+                    {p}
+                  </Button>
+                ))}
+                <Button variant="outline" size="sm" onClick={() => setPage(p => p + 1)} disabled={page === totalPages} className="rounded-lg border-border bg-background hover:bg-muted text-foreground">
+                  ถัดไป
+                </Button>
+              </div>
             </div>
           )}
         </CardContent>
@@ -194,51 +226,51 @@ export default function ResellerOrders() {
           {selectedOrder && (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-gray-500">สถานะ</span>
+                <span className="text-muted-foreground text-sm">สถานะ</span>
                 {getStatusBadge(selectedOrder.status)}
               </div>
 
               {/* ข้อมูลลูกค้า */}
-              <div className="bg-gray-50 rounded-lg p-4 space-y-1">
-                <p className="text-sm text-gray-500 mb-2">ข้อมูลลูกค้า</p>
-                <p className="font-medium">{selectedOrder.customerName}</p>
-                <p className="text-sm text-gray-600">{selectedOrder.customerPhone}</p>
-                <p className="text-sm text-gray-600">{selectedOrder.customerAddress}</p>
+               <div className="bg-muted rounded-xl p-4 space-y-1 border border-border">
+                <p className="text-xs text-muted-foreground mb-2 font-medium">ข้อมูลลูกค้า</p>
+                <p className="font-semibold text-foreground">{selectedOrder.customerName}</p>
+                <p className="text-sm text-muted-foreground">{selectedOrder.customerPhone}</p>
+                <p className="text-sm text-foreground/80">{selectedOrder.customerAddress}</p>
               </div>
 
               {/* รายการสินค้า */}
               <div>
-                <p className="text-sm text-gray-500 mb-2 flex items-center gap-1">
+                <p className="text-xs text-muted-foreground mb-2 flex items-center gap-1 font-medium uppercase tracking-wider">
                   <Package className="w-4 h-4" /> รายการสินค้า
                 </p>
                 {itemsLoading ? (
                   <div className="py-4 flex items-center justify-center gap-2">
-                    <div className="w-4 h-4 border-2 border-pink-400 border-t-transparent rounded-full animate-spin" />
-                    <span className="text-sm text-gray-400">กำลังโหลดรายการสินค้า...</span>
+                    <div className="w-4 h-4 border-2 border-primary/50 border-t-primary rounded-full animate-spin" />
+                    <span className="text-sm text-muted-foreground">กำลังโหลดรายการสินค้า...</span>
                   </div>
                 ) : orderItems.length === 0 ? (
-                  <p className="text-sm text-gray-400 py-2 text-center">ไม่พบรายการสินค้า</p>
+                  <p className="text-sm text-muted-foreground py-2 text-center bg-muted rounded-lg">ไม่พบรายการสินค้า</p>
                 ) : (
                   <div className="space-y-2">
                     {orderItems.map((item: any) => (
-                      <div key={item.id} className="flex items-center gap-3 p-3 bg-pink-50 rounded-lg">
+                      <div key={item.id} className="flex items-center gap-3 p-3 bg-muted/50 rounded-xl border border-border/50">
                         {item.productImage ? (
                           <img src={item.productImage} alt={item.productName}
-                            className="w-10 h-10 rounded-lg object-cover border border-pink-100" />
+                            className="w-10 h-10 rounded-lg object-cover border border-border" />
                         ) : (
-                          <div className="w-10 h-10 rounded-lg bg-pink-100 flex items-center justify-center">
-                            <Package className="w-4 h-4 text-pink-400" />
+                          <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center">
+                            <Package className="w-4 h-4 text-muted-foreground/30" />
                           </div>
                         )}
                         <div className="flex-1 min-w-0">
-                          <p className="font-medium text-gray-900 text-sm truncate">{item.productName}</p>
-                          <p className="text-xs text-gray-500">{item.quantity} ชิ้น × {formatCurrency(item.sellingPrice)}</p>
+                          <p className="font-semibold text-foreground text-sm truncate">{item.productName}</p>
+                          <p className="text-xs text-muted-foreground">{item.quantity} ชิ้น × {formatCurrency(item.sellingPrice)}</p>
                         </div>
                         <div className="text-right">
-                          <p className="font-semibold text-gray-900 text-sm">
+                          <p className="font-bold text-foreground text-sm">
                             {formatCurrency(item.sellingPrice * item.quantity)}
                           </p>
-                          <p className="text-xs text-green-600">
+                          <p className="text-xs text-emerald-500 font-bold">
                             +{formatCurrency((item.sellingPrice - item.costPrice) * item.quantity)}
                           </p>
                         </div>
@@ -248,19 +280,19 @@ export default function ResellerOrders() {
                 )}
               </div>
 
-              {/* สรุปยอด */}
-              <div className="border-t pt-4 space-y-2">
+               {/* สรุปยอด */}
+              <div className="border-t border-border pt-4 space-y-2">
                 <div className="flex justify-between">
-                  <span className="text-gray-500">จำนวนรวม</span>
-                  <span>{selectedOrder.quantity} ชิ้น</span>
+                  <span className="text-muted-foreground text-sm font-medium">จำนวนรวม</span>
+                  <span className="font-medium">{selectedOrder.quantity} ชิ้น</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-500">ยอดรวม</span>
-                  <span className="font-bold">{formatCurrency(selectedOrder.totalAmount)}</span>
+                  <span className="text-muted-foreground text-sm font-medium">ยอดรวม</span>
+                  <span className="font-black text-lg">{formatCurrency(selectedOrder.totalAmount)}</span>
                 </div>
-                <div className="flex justify-between text-green-600">
-                  <span>กำไรของคุณ</span>
-                  <span className="font-bold">+{formatCurrency(selectedOrder.resellerProfit)}</span>
+                <div className="flex justify-between text-emerald-500">
+                  <span className="font-medium">กำไรของคุณ</span>
+                  <span className="font-black text-lg">+{formatCurrency(selectedOrder.resellerProfit)}</span>
                 </div>
               </div>
 

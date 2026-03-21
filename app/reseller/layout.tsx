@@ -1,11 +1,13 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { useAuth } from '@/lib/auth-context'
 import { ResellerSidebar } from '@/components/reseller-sidebar'
+import { cn } from '@/lib/utils'
 
 export default function ResellerLayout({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth()
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
 
   useEffect(() => {
     if (isLoading) return
@@ -17,8 +19,8 @@ export default function ResellerLayout({ children }: { children: React.ReactNode
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="w-8 h-8 border-4 border-pink-500 border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen flex items-center justify-center bg-background text-foreground">
+        <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
       </div>
     )
   }
@@ -28,10 +30,13 @@ export default function ResellerLayout({ children }: { children: React.ReactNode
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-pink-50/30">
-      <ResellerSidebar />
-      <main className="lg:ml-72 min-h-screen">
-        <div className="p-6 lg:p-10 pt-20 lg:pt-10 max-w-7xl">
+    <div className="min-h-screen bg-background text-foreground transition-colors duration-300">
+      <ResellerSidebar collapsed={isSidebarCollapsed} setCollapsed={setIsSidebarCollapsed} />
+      <main className={cn(
+        "min-h-screen transition-all duration-300",
+        isSidebarCollapsed ? "lg:ml-20" : "lg:ml-72"
+      )}>
+        <div className="p-6 lg:p-10 pt-20 lg:pt-10 max-w-7xl mx-auto">
           {children}
         </div>
       </main>

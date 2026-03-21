@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Prompt, Kanit } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { Providers } from '@/app/providers'
+import { ThemeToggle } from '@/components/theme-toggle'
 import './globals.css'
 
 const prompt = Prompt({ 
@@ -32,7 +33,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="th" className={`${prompt.variable} ${kanit.variable}`}>
+    <html lang="th" className={`${prompt.variable} ${kanit.variable}`} suppressHydrationWarning>
       <head>
         <link
           href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap"
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="font-sans antialiased">
         <Providers>
           {children}
+          <ThemeToggle />
         </Providers>
         <Analytics />
       </body>

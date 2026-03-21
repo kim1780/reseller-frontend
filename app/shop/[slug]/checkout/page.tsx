@@ -2,6 +2,11 @@
 
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
+import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
+import { ChevronLeft, ShoppingCart, Package, User, Phone, MapPin, ArrowRight, Loader2, Sparkles } from 'lucide-react'
 
 interface CartItem {
   product: {
@@ -17,27 +22,6 @@ interface FormData { customerName: string; customerPhone: string; customerAddres
 interface FormErrors { customerName?: string; customerPhone?: string; customerAddress?: string }
 
 const API = 'http://localhost:8080/api'
-
-const S: Record<string, React.CSSProperties> = {
-  page: { minHeight: '100vh', background: 'linear-gradient(135deg, #faf5ff 0%, #ede9fe 40%, #e0f2fe 100%)', fontFamily: "'Nunito', sans-serif", position: 'relative', overflowX: 'hidden' },
-  blob1: { position: 'fixed', top: -80, right: -80, width: 320, height: 320, borderRadius: '50%', background: 'rgba(196,181,253,0.35)', filter: 'blur(60px)', zIndex: 0, pointerEvents: 'none' },
-  blob2: { position: 'fixed', bottom: -60, left: -60, width: 280, height: 280, borderRadius: '50%', background: 'rgba(186,230,253,0.4)', filter: 'blur(50px)', zIndex: 0, pointerEvents: 'none' },
-  wrap: { maxWidth: 560, margin: '0 auto', padding: '32px 20px 100px', position: 'relative', zIndex: 1 },
-  backBtn: { display: 'flex', alignItems: 'center', gap: 6, color: '#a78bfa', fontSize: 13, fontWeight: 700, background: 'none', border: 'none', cursor: 'pointer', marginBottom: 28, padding: 0, fontFamily: "'Nunito', sans-serif" },
-  stepPill: { display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(196,181,253,0.3)', border: '1.5px solid #c4b5fd', borderRadius: 999, padding: '5px 14px', marginBottom: 10 },
-  title: { fontSize: 28, fontWeight: 900, color: '#3730a3', marginBottom: 28 },
-  section: { background: 'rgba(255,255,255,0.85)', backdropFilter: 'blur(12px)', borderRadius: 20, padding: '24px 20px', marginBottom: 16, border: '1.5px solid rgba(196,181,253,0.4)', boxShadow: '0 4px 20px rgba(139,92,246,0.06)' },
-  sectionTitle: { fontSize: 12, fontWeight: 800, color: '#7c3aed', textTransform: 'uppercase' as const, letterSpacing: 1, marginBottom: 16 },
-  label: { fontSize: 12, fontWeight: 800, color: '#7c3aed', textTransform: 'uppercase' as const, letterSpacing: 1, display: 'block', marginBottom: 8 },
-  input: { width: '100%', padding: '12px 16px', borderRadius: 12, border: '2px solid #e9d5ff', background: '#faf5ff', color: '#3730a3', fontSize: 15, fontWeight: 600, fontFamily: "'Nunito', sans-serif", outline: 'none', transition: 'border 0.2s, box-shadow 0.2s', boxSizing: 'border-box' as const },
-  inputError: { borderColor: '#fca5a5' },
-  errMsg: { color: '#ef4444', fontSize: 12, fontWeight: 700, marginTop: 5 },
-  hint: { color: '#c4b5fd', fontSize: 11, fontWeight: 600, marginTop: 5 },
-  summaryCard: { background: 'linear-gradient(135deg, rgba(245,243,255,0.9), rgba(237,233,254,0.9))', backdropFilter: 'blur(12px)', borderRadius: 20, padding: '20px', marginBottom: 20, border: '2px solid rgba(196,181,253,0.5)', boxShadow: '0 4px 20px rgba(139,92,246,0.1)' },
-  divider: { height: 1, background: 'linear-gradient(90deg, transparent, #c4b5fd, transparent)', margin: '14px 0' },
-  submitBtn: { width: '100%', padding: '16px', background: 'linear-gradient(135deg, #8b5cf6, #6366f1)', color: '#fff', border: 'none', borderRadius: 16, fontSize: 16, fontWeight: 800, cursor: 'pointer', boxShadow: '0 6px 20px rgba(99,102,241,0.4)', fontFamily: "'Nunito', sans-serif", transition: 'all 0.2s' },
-  errBox: { background: 'rgba(254,226,226,0.8)', border: '1.5px solid #fca5a5', borderRadius: 12, padding: '12px 16px', marginBottom: 16, color: '#ef4444', fontSize: 13, fontWeight: 700 },
-}
 
 export default function CheckoutPage() {
   const params = useParams()
@@ -71,7 +55,6 @@ export default function CheckoutPage() {
     return Object.keys(e).length === 0
   }
 
-  // ✅ ยิง API ครั้งเดียว ส่ง items array ทั้งหมด
   const handleSubmit = async () => {
     if (!validate() || cart.length === 0) return
     setSubmitting(true)
@@ -108,105 +91,154 @@ export default function CheckoutPage() {
     }
   }
 
-  const inp = (extra?: React.CSSProperties) => ({ ...S.input, ...extra })
-
   return (
-    <div style={S.page}>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
-        input:focus, textarea:focus { border-color: #8b5cf6 !important; box-shadow: 0 0 0 4px rgba(139,92,246,0.12) !important; }
-        .sub-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(99,102,241,0.5) !important; }
-      `}</style>
-      <div style={S.blob1} /><div style={S.blob2} />
-      <div style={S.wrap}>
-        <button onClick={() => router.push(`/shop/${slug}`)} style={S.backBtn}>← กลับไปร้านค้า</button>
+    <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5 font-sans relative overflow-x-hidden">
+      {/* Background Decor */}
+      <div className="fixed -top-20 -right-20 w-80 h-80 bg-primary/10 rounded-full blur-[80px] pointer-events-none" />
+      <div className="fixed -bottom-16 -left-16 w-72 h-72 bg-secondary/10 rounded-full blur-[80px] pointer-events-none" />
 
-        <div style={S.stepPill}>
-          <span style={{ fontSize: 12, fontWeight: 800, color: '#7c3aed' }}>ขั้นตอนที่ 1 / 2</span>
+      <div className="max-w-xl mx-auto px-5 py-12 relative z-10">
+        <Button variant="ghost" onClick={() => router.push(`/shop/${slug}`)} className="mb-8 text-muted-foreground hover:text-primary transition-colors">
+          <ChevronLeft className="w-4 h-4 mr-1" /> กลับไปร้านค้า
+        </Button>
+
+        <div className="flex items-center gap-3 mb-2">
+          <div className="px-3 py-1 bg-primary/10 border border-primary/20 rounded-full">
+            <span className="text-[10px] font-black text-primary uppercase tracking-widest">ขั้นตอนที่ 1 / 2</span>
+          </div>
+          <Sparkles className="w-4 h-4 text-pink-500 animate-pulse" />
         </div>
-        <h1 style={S.title}>ข้อมูลการสั่งซื้อ</h1>
+        <h1 className="text-3xl font-black text-foreground mb-10">ข้อมูลการสั่งซื้อ</h1>
 
         {/* รายการสินค้า */}
-        <div style={S.section}>
-          <p style={S.sectionTitle}>🛒 รายการสินค้า ({totalItems} ชิ้น)</p>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {cart.map(item => (
-              <div key={item.product.id} style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '12px', background: 'rgba(245,243,255,0.6)', borderRadius: 14, border: '1px solid rgba(196,181,253,0.3)' }}>
-                <div style={{ width: 48, height: 48, borderRadius: 12, background: 'linear-gradient(135deg,#f5f3ff,#ede9fe)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'hidden', border: '1.5px solid rgba(196,181,253,0.3)' }}>
-                  {item.product.product?.productImage
-                    ? <img src={item.product.product.productImage} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    : <span style={{ fontSize: 22 }}>📦</span>}
-                </div>
-                <div style={{ flex: 1 }}>
-                  <p style={{ fontSize: 14, fontWeight: 700, color: '#3730a3', marginBottom: 2, lineHeight: 1.3 }}>
-                    {item.product.product?.productName || `สินค้า #${item.product.productId}`}
+        <Card className="border-border/50 bg-background/80 backdrop-blur-md rounded-3xl shadow-xl shadow-primary/5 mb-6">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-2 mb-6">
+              <ShoppingCart className="w-5 h-5 text-primary" />
+              <h3 className="text-xs font-black text-muted-foreground uppercase tracking-widest">รายการสินค้า ({totalItems} ชิ้น)</h3>
+            </div>
+            <div className="space-y-4">
+              {cart.map(item => (
+                <div key={item.product.id} className="flex gap-4 p-4 bg-muted/30 rounded-2xl border border-border/10 items-center">
+                  <div className="w-16 h-16 bg-background rounded-xl overflow-hidden shadow-sm shrink-0 border border-border/50 flex items-center justify-center">
+                    {item.product.product?.productImage ? (
+                      <img src={item.product.product.productImage} className="w-full h-full object-cover" alt="" />
+                    ) : (
+                      <Package className="w-8 h-8 text-muted-foreground/20" />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-bold text-foreground text-sm truncate mb-1">
+                      {item.product.product?.productName || `สินค้า #${item.product.productId}`}
+                    </p>
+                    <p className="text-xs text-muted-foreground font-medium">
+                      {item.quantity} ชิ้น × ฿{Number(item.product.sellingPrice).toLocaleString()}
+                    </p>
+                  </div>
+                  <p className="font-black text-primary">
+                    ฿{(Number(item.product.sellingPrice) * item.quantity).toLocaleString()}
                   </p>
-                  <p style={{ fontSize: 12, color: '#a78bfa', fontWeight: 600 }}>
-                    {item.quantity} ชิ้น × ฿{Number(item.product.sellingPrice).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                  </p>
                 </div>
-                <p style={{ fontSize: 15, fontWeight: 900, color: '#7c3aed', flexShrink: 0 }}>
-                  ฿{(Number(item.product.sellingPrice) * item.quantity).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
 
         {/* ข้อมูลจัดส่ง */}
-        <div style={S.section}>
-          <p style={S.sectionTitle}>📦 ข้อมูลจัดส่ง</p>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-            <div>
-              <label style={S.label}>ชื่อ-นามสกุล *</label>
-              <input type="text" placeholder="เช่น สมชาย ใจดี" style={inp(errors.customerName ? S.inputError : {})}
-                value={form.customerName} onChange={e => setForm({ ...form, customerName: e.target.value })} />
-              {errors.customerName && <p style={S.errMsg}>{errors.customerName}</p>}
+        <Card className="border-border/50 bg-background/80 backdrop-blur-md rounded-3xl shadow-xl shadow-primary/5 mb-6">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-2 mb-6">
+              <MapPin className="w-5 h-5 text-primary" />
+              <h3 className="text-xs font-black text-muted-foreground uppercase tracking-widest">ข้อมูลที่อยู่จัดส่ง</h3>
             </div>
-            <div>
-              <label style={S.label}>เบอร์โทรศัพท์ *</label>
-              <input type="tel" placeholder="0812345678" style={inp(errors.customerPhone ? S.inputError : {})}
-                value={form.customerPhone} onChange={e => setForm({ ...form, customerPhone: e.target.value.replace(/\D/g, '').slice(0, 10) })} />
-              {errors.customerPhone ? <p style={S.errMsg}>{errors.customerPhone}</p> : <p style={S.hint}>ตัวเลข 10 หลัก</p>}
+            <div className="space-y-6">
+              <div className="space-y-2">
+                <label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest ml-1">ชื่อ-นามสกุลผู้รับ *</label>
+                <div className="relative group">
+                  <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                  <Input 
+                    placeholder="เช่น สมชาย ใจดี" 
+                    className={`pl-12 h-14 bg-muted/20 border-border rounded-2xl focus:border-primary transition-all font-bold ${errors.customerName ? 'border-destructive/50 focus:border-destructive' : ''}`}
+                    value={form.customerName} 
+                    onChange={e => setForm({ ...form, customerName: e.target.value })} 
+                  />
+                </div>
+                {errors.customerName && <p className="text-[10px] font-bold text-destructive ml-1">{errors.customerName}</p>}
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest ml-1">เบอร์โทรศัพท์ติดต่อ *</label>
+                <div className="relative group">
+                  <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                  <Input 
+                    type="tel"
+                    placeholder="0812345678" 
+                    className={`pl-12 h-14 bg-muted/20 border-border rounded-2xl focus:border-primary transition-all font-bold ${errors.customerPhone ? 'border-destructive/50 focus:border-destructive' : ''}`}
+                    value={form.customerPhone} 
+                    onChange={e => setForm({ ...form, customerPhone: e.target.value.replace(/\D/g, '').slice(0, 10) })} 
+                  />
+                </div>
+                {errors.customerPhone ? <p className="text-[10px] font-bold text-destructive ml-1">{errors.customerPhone}</p> : <p className="text-[10px] font-bold text-muted-foreground/50 ml-1 italic tracking-widest">Phone number (10 digits)</p>}
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest ml-1">ที่อยู่สำหรับการจัดส่ง *</label>
+                <Textarea 
+                  rows={3}
+                  placeholder="บ้านเลขที่ ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์" 
+                  className={`bg-muted/20 border-border rounded-2xl focus:border-primary transition-all font-bold resize-none p-4 ${errors.customerAddress ? 'border-destructive/50 focus:border-destructive' : ''}`}
+                  value={form.customerAddress} 
+                  onChange={e => setForm({ ...form, customerAddress: e.target.value })} 
+                />
+                {errors.customerAddress && <p className="text-[10px] font-bold text-destructive ml-1">{errors.customerAddress}</p>}
+              </div>
             </div>
-            <div>
-              <label style={S.label}>ที่อยู่จัดส่ง *</label>
-              <textarea rows={3} placeholder="บ้านเลขที่ ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์"
-                style={{ ...inp(errors.customerAddress ? S.inputError : {}), resize: 'none' } as React.CSSProperties}
-                value={form.customerAddress} onChange={e => setForm({ ...form, customerAddress: e.target.value })} />
-              {errors.customerAddress && <p style={S.errMsg}>{errors.customerAddress}</p>}
-            </div>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
 
         {/* สรุปยอด */}
-        <div style={S.summaryCard}>
-          <p style={{ fontSize: 12, fontWeight: 800, color: '#7c3aed', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 14 }}>สรุปคำสั่งซื้อ</p>
-          {cart.map(item => (
-            <div key={item.product.id} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-              <span style={{ color: '#9090b0', fontSize: 13, fontWeight: 600, maxWidth: '65%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {item.product.product?.productName || `สินค้า #${item.product.productId}`} ×{item.quantity}
-              </span>
-              <span style={{ fontWeight: 700, color: '#3730a3', fontSize: 13 }}>
-                ฿{(Number(item.product.sellingPrice) * item.quantity).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+        <Card className="border-primary/20 bg-primary/5 rounded-[2rem] shadow-xl shadow-primary/5 mb-8 border-2 border-dashed">
+          <CardContent className="p-8">
+            <h3 className="text-xs font-black text-primary uppercase tracking-[0.2em] mb-6 text-center">สรุปรายการสั่งซื้อ</h3>
+            <div className="space-y-3 mb-8">
+              {cart.map(item => (
+                <div key={item.product.id} className="flex justify-between items-center text-sm">
+                  <span className="text-muted-foreground font-bold truncate max-w-[70%]">
+                    {item.product.product?.productName || `สินค้า #${item.product.productId}`} <span className="text-primary ml-1">×{item.quantity}</span>
+                  </span>
+                  <span className="font-black text-foreground shrink-0">
+                    ฿{(Number(item.product.sellingPrice) * item.quantity).toLocaleString()}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="h-px bg-primary/10 mb-6" />
+            <div className="flex justify-between items-center">
+              <span className="font-black text-foreground text-lg uppercase tracking-widest">ยอดรวมทั้งสิ้น</span>
+              <span className="text-4xl font-black text-primary tracking-tight">
+                ฿{totalPrice.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
               </span>
             </div>
-          ))}
-          <div style={S.divider} />
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontWeight: 800, color: '#3730a3', fontSize: 15 }}>ยอดรวมทั้งสิ้น</span>
-            <span style={{ fontSize: 26, fontWeight: 900, color: '#7c3aed' }}>
-              ฿{totalPrice.toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-            </span>
+          </CardContent>
+        </Card>
+
+        {apiError && (
+          <div className="bg-destructive/10 text-destructive text-sm p-4 rounded-2xl border border-destructive/20 font-bold mb-6 animate-shake text-center">
+            ⚠ {apiError}
           </div>
-        </div>
+        )}
 
-        {apiError && <div style={S.errBox}>⚠ {apiError}</div>}
-
-        <button className="sub-btn" onClick={handleSubmit} disabled={submitting}
-          style={{ ...S.submitBtn, opacity: submitting ? 0.7 : 1 }}>
-          {submitting ? 'กำลังดำเนินการ...' : `ยืนยันคำสั่งซื้อ (${cart.length} รายการ) →`}
-        </button>
+        <Button 
+          onClick={handleSubmit} 
+          disabled={submitting}
+          className="w-full h-20 bg-gradient-to-r from-primary via-indigo-600 to-purple-600 hover:scale-[1.02] active:scale-[0.98] transition-all text-white font-black text-xl rounded-[2.5rem] shadow-2xl shadow-primary/30 group disabled:opacity-50"
+        >
+          {submitting ? (
+            <span className="flex items-center gap-3"><Loader2 className="w-6 h-6 animate-spin" strokeWidth={3} /> กำลังดำเนินการ...</span>
+          ) : (
+            <span className="flex items-center gap-3">ยืนยันคำสั่งซื้อ ({totalItems} รายการ) <ArrowRight className="w-7 h-7 group-hover:translate-x-3 transition-transform" strokeWidth={3} /></span>
+          )}
+        </Button>
       </div>
     </div>
   )

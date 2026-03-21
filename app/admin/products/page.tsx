@@ -37,9 +37,9 @@ export default function AdminProducts() {
   const editProduct = useEditProduct()
   const deleteProduct = useDeleteProduct()
 
-  const filtered = products.filter((p: Product) =>
-    p.name?.toLowerCase().includes(searchTerm.toLowerCase())
-  )
+  const filtered = products
+    .filter((p: Product) => p.name?.toLowerCase().includes(searchTerm.toLowerCase()))
+    .sort((a, b) => b.id - a.id)
 
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE)
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
@@ -90,8 +90,8 @@ export default function AdminProducts() {
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Products</h1>
-          <p className="text-gray-500 mt-1">จัดการสินค้าในระบบ</p>
+          <h1 className="text-3xl font-bold text-foreground">Products</h1>
+          <p className="text-muted-foreground mt-1">จัดการสินค้าในระบบ</p>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
@@ -138,25 +138,25 @@ export default function AdminProducts() {
         </Dialog>
       </div>
 
-      <Card className="border border-gray-100 shadow-sm rounded-2xl">
+      <Card className="border border-border shadow-sm rounded-2xl">
         <CardContent className="p-4">
           <div className="relative">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
             <Input
               placeholder="ค้นหาสินค้าจากชื่อ..."
               value={searchTerm}
               onChange={(e) => { setSearchTerm(e.target.value); setPage(1) }}
-              className="pl-12 h-12 rounded-xl border-gray-200"
+              className="pl-12 h-12 rounded-xl border-border bg-background"
             />
           </div>
         </CardContent>
       </Card>
 
-      <Card className="border border-gray-100 shadow-sm rounded-2xl overflow-hidden">
-        <CardHeader className="pb-4 bg-gray-50/50">
+      <Card className="border border-border shadow-sm rounded-2xl overflow-hidden">
+        <CardHeader className="pb-4 bg-muted/30">
           <CardTitle className="text-xl flex items-center gap-2">
-            <div className="w-8 h-8 bg-sky-100 rounded-lg flex items-center justify-center">
-              <Package className="w-4 h-4 text-sky-600" />
+            <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+              <Package className="w-4 h-4 text-primary" />
             </div>
             สินค้าทั้งหมด ({filtered.length})
           </CardTitle>
@@ -165,47 +165,47 @@ export default function AdminProducts() {
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-gray-100 bg-gray-50/50">
-                  <th className="text-left py-4 px-6 font-semibold text-gray-600 text-sm">ID</th>
-                  <th className="text-left py-4 px-6 font-semibold text-gray-600 text-sm">สินค้า</th>
-                  <th className="text-right py-4 px-6 font-semibold text-gray-600 text-sm">ราคาทุน</th>
-                  <th className="text-right py-4 px-6 font-semibold text-gray-600 text-sm">ราคาขั้นต่ำ</th>
-                  <th className="text-center py-4 px-6 font-semibold text-gray-600 text-sm">สต๊อก</th>
-                  <th className="text-center py-4 px-6 font-semibold text-gray-600 text-sm">จัดการ</th>
+                <tr className="border-b border-border bg-muted/20">
+                  <th className="text-left py-4 px-6 font-semibold text-muted-foreground text-sm">ID</th>
+                  <th className="text-left py-4 px-6 font-semibold text-muted-foreground text-sm">สินค้า</th>
+                  <th className="text-right py-4 px-6 font-semibold text-muted-foreground text-sm">ราคาทุน</th>
+                  <th className="text-right py-4 px-6 font-semibold text-muted-foreground text-sm">ราคาขั้นต่ำ</th>
+                  <th className="text-center py-4 px-6 font-semibold text-muted-foreground text-sm">สต๊อก</th>
+                  <th className="text-center py-4 px-6 font-semibold text-muted-foreground text-sm">จัดการ</th>
                 </tr>
               </thead>
               <tbody>
                 {isLoading ? (
-                  <tr><td colSpan={6} className="py-12 text-center text-gray-500">
+                  <tr><td colSpan={6} className="py-12 text-center text-muted-foreground">
                     <div className="flex flex-col items-center justify-center">
-                      <div className="w-8 h-8 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mb-4" />
+                      <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mb-4" />
                       กำลังโหลดข้อมูล...
                     </div>
                   </td></tr>
                 ) : paginated.length === 0 ? (
                   <tr><td colSpan={6} className="py-8 text-center text-gray-500">ไม่พบข้อมูลสินค้า</td></tr>
                 ) : paginated.map((product: Product, index: number) => (
-                  <tr key={product.id} className={`border-b border-gray-50 hover:bg-sky-50/30 transition-colors ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50/30'}`}>
+                  <tr key={product.id} className={`border-b border-border hover:bg-accent/50 transition-colors ${index % 2 === 0 ? 'bg-background' : 'bg-muted/10'}`}>
                     <td className="py-4 px-6">
-                      <span className="font-mono text-sm text-gray-600 bg-gray-100 px-2 py-1 rounded">{product.id}</span>
+                      <span className="font-mono text-sm text-muted-foreground bg-muted px-2 py-1 rounded">{product.id}</span>
                     </td>
                     <td className="py-4 px-6">
                       <div className="flex items-center gap-4">
                         {product.imageUrl ? (
-                          <img src={product.imageUrl} alt={product.name} className="w-14 h-14 object-cover rounded-xl shadow-sm border" />
+                          <img src={product.imageUrl} alt={product.name} className="w-14 h-14 object-cover rounded-xl shadow-sm border border-border" />
                         ) : (
-                          <div className="w-14 h-14 bg-gradient-to-br from-gray-100 to-gray-50 rounded-xl flex items-center justify-center">
-                            <Package className="w-7 h-7 text-gray-400" />
+                          <div className="w-14 h-14 bg-muted rounded-xl flex items-center justify-center">
+                            <Package className="w-7 h-7 text-muted-foreground" />
                           </div>
                         )}
                         <div>
-                          <p className="font-semibold text-gray-900">{product.name}</p>
-                          {product.category && <p className="text-sm text-gray-500">{product.category}</p>}
+                          <p className="font-semibold text-foreground">{product.name}</p>
+                          {product.category && <p className="text-sm text-muted-foreground">{product.category}</p>}
                         </div>
                       </div>
                     </td>
-                    <td className="py-4 px-6 text-right font-semibold text-gray-900">{formatCurrency(product.costPrice)}</td>
-                    <td className="py-4 px-6 text-right font-semibold text-emerald-600">{formatCurrency(product.minPrice)}</td>
+                    <td className="py-4 px-6 text-right font-semibold text-foreground">{formatCurrency(product.costPrice)}</td>
+                    <td className="py-4 px-6 text-right font-semibold text-emerald-500">{formatCurrency(product.minPrice)}</td>
                     <td className="py-4 px-6 text-center">
                       {product.stock < 10 ? (
                         <Badge className="bg-red-100 text-red-700 border-red-200 font-semibold"><AlertTriangle className="w-3 h-3 mr-1" />{product.stock}</Badge>
@@ -231,8 +231,8 @@ export default function AdminProducts() {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100">
-              <p className="text-sm text-gray-500">
+            <div className="flex items-center justify-between px-6 py-4 border-t border-border">
+              <p className="text-sm text-muted-foreground">
                 แสดง {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)} จาก {filtered.length} รายการ
               </p>
               <div className="flex items-center gap-2">
@@ -245,7 +245,7 @@ export default function AdminProducts() {
                     variant={p === page ? 'default' : 'outline'}
                     size="sm"
                     onClick={() => setPage(p)}
-                    className={`rounded-lg w-9 ${p === page ? 'bg-sky-500 hover:bg-sky-600 text-white border-sky-500' : ''}`}
+                    className={`rounded-lg w-9 ${p === page ? 'bg-primary hover:bg-primary/90 text-primary-foreground border-primary' : ''}`}
                   >
                     {p}
                   </Button>
