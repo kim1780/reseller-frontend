@@ -88,11 +88,11 @@ export default function AdminOrders() {
   const isShipped = (s: string) => s === 'shipped' || s === 'กำลังจัดส่ง'
   const isCompleted = (s: string) => s === 'completed' || s === 'จัดส่งแล้ว'
 
-  const statusCounts = {
-    all: orders.length,
-    pending: orders.filter(o => isPending(o.status)).length,
-    shipped: orders.filter(o => isShipped(o.status)).length,
-    completed: orders.filter(o => isCompleted(o.status)).length,
+  const statusCounts = data?.statusCounts ?? {
+    all: 0,
+    pending: 0,
+    shipped: 0,
+    completed: 0,
   }
 
   const filtered = orders.filter(o => {

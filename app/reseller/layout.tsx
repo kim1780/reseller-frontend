@@ -11,8 +11,15 @@ export default function ResellerLayout({ children }: { children: React.ReactNode
 
   useEffect(() => {
     if (isLoading) return
-    // ✅ เปลี่ยนจาก router.push → window.location.href
+    
+    console.log('[Layout Reseller] Guard Check:', { 
+      hasUser: !!user, 
+      role: user?.role, 
+      isLoading 
+    })
+
     if (!user || user.role?.toLowerCase() !== 'reseller') {
+      console.warn('[Layout Reseller] Unauthorized or no user, redirecting...')
       window.location.href = '/'
     }
   }, [user, isLoading])
