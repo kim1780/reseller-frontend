@@ -3,33 +3,23 @@
 import { useEffect, useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { api } from '@/lib/api'
+import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Search, Package, CheckCircle, Clock, Truck, ChevronLeft, MapPin } from 'lucide-react'
 
 interface OrderData { orderNumber: string; customerName: string; status: string; totalAmount: number; quantity: number }
 
-const STATUS_MAP: Record<string, { label: string; color: string; bg: string; border: string; icon: string; step: number }> = {
-  // ภาษาไทย
-  'รอชำระเงิน':  { label: 'รอชำระเงิน',  color: '#d97706', bg: 'rgba(254,243,199,0.9)', border: '#fde68a', icon: '⏳', step: 1 },
-  'รอดำเนินการ': { label: 'รอดำเนินการ', color: '#2563eb', bg: 'rgba(219,234,254,0.9)', border: '#bfdbfe', icon: '📦', step: 2 },
-  'กำลังจัดส่ง': { label: 'กำลังจัดส่ง', color: '#7c3aed', bg: 'rgba(237,233,254,0.9)', border: '#c4b5fd', icon: '🚚', step: 3 },
-  'จัดส่งแล้ว':  { label: 'จัดส่งแล้ว',  color: '#059669', bg: 'rgba(209,250,229,0.9)', border: '#6ee7b7', icon: '✅', step: 4 },
-  // ✅ ภาษาอังกฤษ (สถานะที่ Admin ส่งมา)
-  'pending':   { label: 'รอดำเนินการ', color: '#d97706', bg: 'rgba(254,243,199,0.9)', border: '#fde68a', icon: '⏳', step: 1 },
-  'confirmed': { label: 'ยืนยันแล้ว',  color: '#2563eb', bg: 'rgba(219,234,254,0.9)', border: '#bfdbfe', icon: '📦', step: 2 },
-  'shipped':   { label: 'กำลังจัดส่ง', color: '#7c3aed', bg: 'rgba(237,233,254,0.9)', border: '#c4b5fd', icon: '🚚', step: 3 },
-  'completed': { label: 'จัดส่งสำเร็จแล้ว',  color: '#059669', bg: 'rgba(209,250,229,0.9)', border: '#6ee7b7', icon: '✅', step: 4 },
-}
-
-const S: Record<string, React.CSSProperties> = {
-  page: { minHeight: '100vh', background: 'linear-gradient(135deg, #faf5ff 0%, #ede9fe 40%, #e0f2fe 100%)', fontFamily: "'Nunito', sans-serif", position: 'relative', overflowX: 'hidden' },
-  blob1: { position: 'fixed', top: -80, right: -80, width: 320, height: 320, borderRadius: '50%', background: 'rgba(196,181,253,0.35)', filter: 'blur(60px)', zIndex: 0, pointerEvents: 'none' },
-  blob2: { position: 'fixed', bottom: -60, left: -60, width: 280, height: 280, borderRadius: '50%', background: 'rgba(186,230,253,0.4)', filter: 'blur(50px)', zIndex: 0, pointerEvents: 'none' },
-  wrap: { maxWidth: 520, margin: '0 auto', padding: '48px 20px 100px', position: 'relative', zIndex: 1 },
-  card: { background: 'rgba(255,255,255,0.85)', backdropFilter: 'blur(12px)', borderRadius: 20, padding: '20px', marginBottom: 16, border: '1.5px solid rgba(196,181,253,0.4)', boxShadow: '0 4px 20px rgba(139,92,246,0.08)' },
-  searchRow: { display: 'flex', gap: 10, marginBottom: 32 },
-  input: { flex: 1, padding: '13px 18px', borderRadius: 14, border: '2px solid #e9d5ff', background: 'rgba(255,255,255,0.9)', color: '#3730a3', fontSize: 14, fontWeight: 600, fontFamily: "'Nunito', sans-serif", outline: 'none' },
-  searchBtn: { padding: '0 22px', background: 'linear-gradient(135deg, #8b5cf6, #6366f1)', color: '#fff', border: 'none', borderRadius: 14, fontSize: 14, fontWeight: 800, cursor: 'pointer', fontFamily: "'Nunito', sans-serif", boxShadow: '0 4px 14px rgba(99,102,241,0.35)', whiteSpace: 'nowrap', transition: 'all 0.2s' },
-  divider: { height: 1, background: 'linear-gradient(90deg, transparent, #c4b5fd, transparent)', margin: '14px 0' },
-  payBtn: { width: '100%', padding: '14px', background: 'linear-gradient(135deg, #8b5cf6, #6366f1)', color: '#fff', border: 'none', borderRadius: 14, fontSize: 14, fontWeight: 800, cursor: 'pointer', fontFamily: "'Nunito', sans-serif", transition: 'all 0.2s', boxShadow: '0 4px 14px rgba(99,102,241,0.35)' },
+const STATUS_MAP: Record<string, { label: string; color: string; icon: any; step: number }> = {
+  'รอชำระเงิน':  { label: 'รอชำระเงิน',  color: 'text-amber-500', icon: <Clock className="w-4 h-4" />, step: 1 },
+  'รอดำเนินการ': { label: 'รอดำเนินการ', color: 'text-primary', icon: <Package className="w-4 h-4" />, step: 2 },
+  'กำลังจัดส่ง': { label: 'กำลังจัดส่ง', color: 'text-purple-500', icon: <Truck className="w-4 h-4" />, step: 3 },
+  'จัดส่งแล้ว':  { label: 'จัดส่งแล้ว',  color: 'text-emerald-500', icon: <CheckCircle className="w-4 h-4" />, step: 4 },
+  'pending':   { label: 'รอดำเนินการ', color: 'text-amber-500', icon: <Clock className="w-4 h-4" />, step: 1 },
+  'confirmed': { label: 'ยืนยันแล้ว',  color: 'text-primary', icon: <Package className="w-4 h-4" />, step: 2 },
+  'shipped':   { label: 'กำลังจัดส่ง', color: 'text-purple-500', icon: <Truck className="w-4 h-4" />, step: 3 },
+  'completed': { label: 'จัดส่งสำเร็จแล้ว',  color: 'text-emerald-500', icon: <CheckCircle className="w-4 h-4" />, step: 4 },
 }
 
 function TrackOrderContent() {
@@ -53,117 +43,147 @@ function TrackOrderContent() {
     finally { setLoading(false) }
   }
 
-  const si = order ? (STATUS_MAP[order.status] || { label: order.status, color: '#7c3aed', bg: 'rgba(237,233,254,0.9)', border: '#c4b5fd', icon: '❓', step: 0 }) : null
+  const si = order ? (STATUS_MAP[order.status] || { label: order.status, color: 'text-purple-500', icon: <Search className="w-4 h-4" />, step: 0 }) : null
 
   return (
-    <div style={S.page}>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
-        @keyframes spin { to { transform: rotate(360deg) } }
-        @keyframes fadeUp { from { opacity:0; transform:translateY(14px) } to { opacity:1; transform:translateY(0) } }
-        input:focus { border-color: #8b5cf6 !important; box-shadow: 0 0 0 4px rgba(139,92,246,0.12) !important; }
-        .s-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(99,102,241,0.45) !important; }
-        .pay-btn2:hover { transform: translateY(-1px); }
-      `}</style>
-      <div style={S.blob1} /><div style={S.blob2} />
-      <div style={S.wrap}>
+    <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5 font-sans relative overflow-x-hidden">
+      {/* Background Blobs */}
+      <div className="fixed -top-20 -right-20 w-80 h-80 bg-primary/10 rounded-full blur-[80px] pointer-events-none" />
+      <div className="fixed -bottom-16 -left-16 w-72 h-72 bg-secondary/10 rounded-full blur-[80px] pointer-events-none" />
+
+      <div className="max-w-lg mx-auto px-5 py-12 relative z-10">
+        <Button variant="ghost" onClick={() => router.back()} className="mb-8 text-muted-foreground hover:text-primary transition-colors">
+          <ChevronLeft className="w-4 h-4 mr-1" /> ย้อนกลับ
+        </Button>
 
         {/* Header */}
-        <div style={{ textAlign: 'center', marginBottom: 36 }}>
-          <div style={{ fontSize: 52, marginBottom: 14 }}>📬</div>
-          <h1 style={{ fontSize: 28, fontWeight: 900, color: '#3730a3', marginBottom: 6 }}>ติดตามออเดอร์</h1>
-          <p style={{ color: '#a78bfa', fontSize: 14, fontWeight: 600 }}>กรอกเลขออเดอร์เพื่อตรวจสอบสถานะ</p>
+        <div className="text-center mb-10">
+          <div className="w-20 h-20 bg-primary/10 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-xl shadow-primary/10 border border-primary/20 scale-110">
+            <MapPin className="w-10 h-10 text-primary animate-bounce font-bold tracking-widest text-center mx-auto" strokeWidth={3} />
+          </div>
+          <h1 className="text-3xl font-black text-foreground mb-2">ติดตามออเดอร์</h1>
+          <p className="text-muted-foreground font-medium">กรอกเลขออเดอร์เพื่อตรวจสอบสถานะ</p>
         </div>
 
         {/* Search */}
-        <div style={S.searchRow}>
-          <input
-            style={S.input} placeholder="เช่น ORD-1749123456789"
-            value={input} onChange={e => setInput(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && handleSearch()}
-          />
-          <button className="s-btn" onClick={() => handleSearch()} disabled={loading || !input.trim()} style={{ ...S.searchBtn, opacity: loading || !input.trim() ? 0.6 : 1 }}>
-            {loading ? '...' : '🔍 ค้นหา'}
-          </button>
+        <div className="flex gap-3 mb-10">
+          <div className="relative flex-1">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+            <Input 
+              placeholder="เช่น ORD-1749123456789" 
+              className="pl-12 h-14 bg-background/80 backdrop-blur-sm border-2 border-primary/10 rounded-2xl focus:border-primary transition-all font-bold text-foreground"
+              value={input} 
+              onChange={e => setInput(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && handleSearch()}
+            />
+          </div>
+          <Button 
+            onClick={() => handleSearch()} 
+            disabled={loading || !input.trim()}
+            className="h-14 px-8 bg-gradient-to-r from-primary to-indigo-600 text-white font-black rounded-2xl shadow-lg shadow-primary/25 hover:scale-[1.02] active:scale-[0.98] transition-all"
+          >
+            {loading ? '...' : 'ค้นหา'}
+          </Button>
         </div>
 
         {/* Loading */}
         {loading && (
-          <div style={{ textAlign: 'center', padding: 48 }}>
-            <div style={{ width: 44, height: 44, borderRadius: '50%', border: '4px solid #e9d5ff', borderTopColor: '#7c3aed', animation: 'spin 0.7s linear infinite', margin: '0 auto 16px' }} />
-            <p style={{ color: '#a78bfa', fontSize: 14, fontWeight: 600 }}>กำลังค้นหา...</p>
+          <div className="text-center py-20 bg-background/40 backdrop-blur-sm rounded-3xl border border-border/50">
+            <div className="w-12 h-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin mx-auto mb-4" strokeWidth={3} />
+            <p className="text-muted-foreground font-bold">กำลังค้นหา...</p>
           </div>
         )}
 
         {/* Error */}
         {error && !loading && (
-          <div style={{ ...S.card, textAlign: 'center', animation: 'fadeUp 0.3s ease', border: '1.5px solid #fca5a5', background: 'rgba(254,242,242,0.9)' }}>
-            <div style={{ fontSize: 44, marginBottom: 12 }}>🔍</div>
-            <h3 style={{ fontSize: 16, fontWeight: 800, color: '#ef4444', marginBottom: 6 }}>ไม่พบออเดอร์นี้</h3>
-            <p style={{ color: '#9090b0', fontSize: 14, fontWeight: 600 }}>{error}</p>
-          </div>
+          <Card className="border-destructive/30 bg-destructive/5 text-center p-10 rounded-3xl animate-in fade-in slide-in-from-bottom-4 duration-300">
+            <div className="w-16 h-16 bg-destructive/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
+              <Search className="w-8 h-8 text-destructive" />
+            </div>
+            <h3 className="text-xl font-bold text-destructive mb-2">ไม่พบออเดอร์นี้</h3>
+            <p className="text-muted-foreground font-medium">{error}</p>
+          </Card>
         )}
 
         {/* Result */}
         {order && !loading && (
-          <div style={{ animation: 'fadeUp 0.4s ease' }}>
+          <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
             {/* Status card */}
-            <div style={S.card}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 18 }}>
-                <div>
-                  <p style={{ fontSize: 11, fontWeight: 800, color: '#a78bfa', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 4 }}>เลขที่ออเดอร์</p>
-                  <p style={{ fontSize: 16, fontWeight: 900, color: '#7c3aed' }}>{order.orderNumber}</p>
-                </div>
-                {si && (
-                  <div style={{ background: si.bg, border: `1.5px solid ${si.border}`, borderRadius: 999, padding: '6px 14px', display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span>{si.icon}</span>
-                    <span style={{ fontSize: 12, fontWeight: 800, color: si.color }}>{si.label}</span>
+            <Card className="border-border/50 bg-background/80 backdrop-blur-md rounded-3xl shadow-xl shadow-primary/5 overflow-hidden">
+              <CardContent className="p-6">
+                <div className="flex justify-between items-start mb-6">
+                  <div>
+                    <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-1.5">เลขที่ออเดอร์</p>
+                    <p className="text-xl font-black text-primary">{order.orderNumber}</p>
                   </div>
-                )}
-              </div>
+                  {si && (
+                    <Badge variant="outline" className={`py-1.5 px-3.5 rounded-full border-primary/20 bg-primary/10 ${si.color} flex items-center gap-1.5 font-bold`}>
+                      {si.icon}
+                      {si.label}
+                    </Badge>
+                  )}
+                </div>
 
-              {/* Progress */}
-              <div style={{ height: 8, background: '#f5f3ff', borderRadius: 999, overflow: 'hidden', marginBottom: 8 }}>
-                <div style={{ height: '100%', width: `${Math.max(5, ((si?.step || 0) / 4) * 100)}%`, background: 'linear-gradient(90deg, #c4b5fd, #818cf8)', borderRadius: 999, transition: 'width 0.8s ease' }} />
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                {['รอชำระ', 'รอดำเนิน', 'กำลังส่ง', 'สำเร็จ'].map((s, i) => (
-                  <span key={s} style={{ fontSize: 10, fontWeight: 700, color: (si?.step || 0) > i ? '#7c3aed' : '#d1d5db' }}>{s}</span>
-                ))}
-              </div>
-            </div>
+                {/* Progress */}
+                <div className="relative h-2.5 bg-muted rounded-full overflow-hidden mb-3">
+                  <div 
+                    className="absolute inset-y-0 left-0 bg-gradient-to-r from-primary to-indigo-500 rounded-full transition-all duration-1000 ease-out" 
+                    style={{ width: `${Math.max(5, ((si?.step || 0) / 4) * 100)}%` }} 
+                  />
+                </div>
+                <div className="flex justify-between">
+                  {['รอชำระ', 'รอดำเนิน', 'กำลังส่ง', 'สำเร็จ'].map((s, i) => (
+                    <span key={s} className={`text-[10px] font-black uppercase tracking-wider ${(si?.step || 0) > i ? 'text-primary' : 'text-muted-foreground/40'}`}>{s}</span>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
 
             {/* Details */}
-            <div style={S.card}>
-              <p style={{ fontSize: 11, fontWeight: 800, color: '#a78bfa', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 14 }}>รายละเอียดออเดอร์</p>
-              {[['ชื่อผู้สั่ง', order.customerName], ['จำนวนสินค้า', `${order.quantity} ชิ้น`]].map(([k, v]) => (
-                <div key={k} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
-                  <span style={{ color: '#9090b0', fontWeight: 600, fontSize: 14 }}>{k}</span>
-                  <span style={{ fontWeight: 700, color: '#3730a3', fontSize: 14 }}>{v}</span>
+            <Card className="border-border/50 bg-background/80 backdrop-blur-md rounded-3xl shadow-xl shadow-primary/5">
+              <CardContent className="p-6">
+                <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-6">รายละเอียดออเดอร์</p>
+                <div className="space-y-4">
+                  {[
+                    ['ชื่อผู้สั่ง', order.customerName],
+                    ['จำนวนสินค้า', `${order.quantity} ชิ้น`]
+                  ].map(([k, v]) => (
+                    <div key={k} className="flex justify-between items-center bg-muted/30 p-3 rounded-xl border border-border/10">
+                      <span className="text-muted-foreground font-bold text-sm">{k}</span>
+                      <span className="font-black text-foreground text-sm">{v}</span>
+                    </div>
+                  ))}
                 </div>
-              ))}
-              <div style={S.divider} />
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontWeight: 800, color: '#3730a3' }}>ยอดรวม</span>
-                <span style={{ fontSize: 24, fontWeight: 900, color: '#7c3aed' }}>฿{Number(order.totalAmount).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</span>
-              </div>
-            </div>
+                <div className="h-px bg-gradient-to-r from-transparent via-border to-transparent my-6" />
+                <div className="flex justify-between items-center px-2">
+                  <span className="font-bold text-foreground">ยอดรวมทั้งหมด</span>
+                  <span className="text-3xl font-black text-primary">฿{Number(order.totalAmount).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</span>
+                </div>
+              </CardContent>
+            </Card>
 
             {order.status === 'รอชำระเงิน' && (
-              <div style={{ ...S.card, background: 'rgba(254,249,195,0.8)', border: '1.5px solid #fde68a', textAlign: 'center' }}>
-                <p style={{ color: '#92400e', fontSize: 13, fontWeight: 700, marginBottom: 14 }}>⏳ ออเดอร์นี้ยังไม่ได้ชำระเงิน</p>
-                <button className="pay-btn2" onClick={() => router.push(`/shop/unknown/payment/${order.orderNumber}`)} style={{ ...S.payBtn, width: 'auto', padding: '10px 28px' }}>
+              <Card className="border-amber-500/30 bg-amber-500/5 text-center p-6 rounded-3xl border-2 border-dashed">
+                <p className="text-amber-600 dark:text-amber-500 font-bold mb-4 flex items-center justify-center gap-2">
+                  <Clock className="w-5 h-5 mr-1" /> ออเดอร์นี้ยังไม่ได้ชำระเงิน
+                </p>
+                <Button 
+                  onClick={() => router.push(`/shop/unknown/payment/${order.orderNumber}`)} 
+                  className="bg-amber-500 hover:bg-amber-600 text-white font-black rounded-xl px-8 shadow-lg shadow-amber-500/20"
+                >
                   ไปหน้าชำระเงิน →
-                </button>
-              </div>
+                </Button>
+              </Card>
             )}
           </div>
         )}
 
         {!searched && !loading && (
-          <div style={{ textAlign: 'center', color: '#c4b5fd', paddingTop: 32 }}>
-            <p style={{ fontSize: 36, marginBottom: 12 }}>📋</p>
-            <p style={{ fontSize: 14, fontWeight: 600 }}>พิมพ์เลขออเดอร์แล้วกดค้นหา</p>
+          <div className="text-center text-muted-foreground/30 py-20 animate-pulse">
+            <div className="w-24 h-24 bg-muted rounded-full flex items-center justify-center mx-auto mb-6">
+              <Package className="w-12 h-12" />
+            </div>
+            <p className="text-sm font-black uppercase tracking-[0.3em]">กรอกเลขออเดอร์เพื่อเริ่มต้น</p>
           </div>
         )}
       </div>
@@ -173,7 +193,7 @@ function TrackOrderContent() {
 
 export default function TrackOrderPage() {
   return (
-    <Suspense fallback={<div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #faf5ff, #ede9fe)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Nunito, sans-serif', color: '#a78bfa', fontWeight: 600 }}>กำลังโหลด...</div>}>
+    <Suspense fallback={<div className="min-h-screen bg-background flex items-center justify-center text-primary font-bold animate-pulse">กำลังโหลด...</div>}>
       <TrackOrderContent />
     </Suspense>
   )

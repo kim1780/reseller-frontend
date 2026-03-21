@@ -4,8 +4,28 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 
 const API = 'http://localhost:8080/api'
 
+function getAuthHeaders(initHeaders?: HeadersInit): Headers {
+  const headers = new Headers(initHeaders)
+  if (typeof window !== 'undefined') {
+    try {
+      const userStr = localStorage.getItem('currentUser')
+      if (userStr) {
+        const user = JSON.parse(userStr)
+        if (user.token) {
+          headers.set('Authorization', `Bearer ${user.token}`)
+        }
+      }
+    } catch (e) {
+      console.error('Error reading token from localStorage', e)
+    }
+  }
+  return headers
+}
+
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, init)
+  const headers = getAuthHeaders(init?.headers)
+
+  const res = await fetch(url, { ...init, headers })
   if (!res.ok) {
     const text = await res.text()
     throw new Error(text || `Request failed: ${res.status}`)
@@ -20,11 +40,12 @@ export const queryKeys = {
   wallet: (shopId: number) => ['wallet', shopId] as const,
   shopProducts: (shopId: number) => ['shopProducts', shopId] as const,
   centralProducts: () => ['centralProducts'] as const,
-  orderItems: (orderId: number) => ['orderItems', orderId] as const,
+  orderItems: (orderId: number, shopId?: number) => ['orderItems', orderId, shopId] as const,
   // Admin
   adminDashboard: () => ['adminDashboard'] as const,
   adminOrdersData: () => ['adminOrdersData'] as const,
   adminProducts: () => ['adminProducts'] as const,
+  adminReports: () => ['adminReports'] as const,
 }
 
 // ============================================
@@ -83,10 +104,15 @@ export function useCentralProducts() {
   })
 }
 
-export function useOrderItems(orderId: number | null) {
+export function useOrderItems(orderId: number | null, shopId?: number) {
   return useQuery({
-    queryKey: queryKeys.orderItems(orderId!),
-    queryFn: () => fetchJson<any[]>(`${API}/admin/orders/${orderId}/items`),
+    queryKey: queryKeys.orderItems(orderId!, shopId),
+    queryFn: () => {
+      const url = shopId
+        ? `${API}/reseller/shops/${shopId}/orders/${orderId}/items`
+        : `${API}/admin/orders/${orderId}/items`
+      return fetchJson<any[]>(url)
+    },
     enabled: !!orderId,
   })
 }
@@ -150,6 +176,16 @@ export function useAdminProducts() {
   })
 }
 
+export function useAdminReports() {
+  return useQuery({
+    queryKey: queryKeys.adminReports(),
+    queryFn: () => fetchJson<any>(`${API}/admin/reports/summary`),
+    staleTime: 30000,
+    refetchInterval: 30000,
+  })
+}
+
+
 // ============================================
 // Reseller Mutations
 // ============================================
@@ -206,8 +242,7 @@ export function useDeleteShopProduct() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ shopId, shopProductId }: { shopId: number; shopProductId: number }) =>
-      fetch(`${API}/reseller/shops/${shopId}/products/${shopProductId}`, { method: 'DELETE' })
-        .then(res => { if (!res.ok) throw new Error('ลบไม่สำเร็จ'); return res.text() }),
+      fetchJson<any>(`${API}/reseller/shops/${shopId}/products/${shopProductId}`, { method: 'DELETE' }),
     onSuccess: (_data, { shopId }) => {
       qc.invalidateQueries({ queryKey: queryKeys.shopProducts(shopId) })
     },
@@ -268,7 +303,7 @@ export function useAddProduct() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (body: { name: string; costPrice: number; minPrice: number; stock: number; imageUrl: string }) =>
-      fetchJson<any>(`${API}/admin/products`, {
+      fetchJson<any>(`${API}/admin/products/add`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -283,7 +318,7 @@ export function useEditProduct() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ id, ...body }: { id: number; name: string; costPrice: number; minPrice: number; stock: number; imageUrl: string }) =>
-      fetchJson<any>(`${API}/admin/products/${id}`, {
+      fetchJson<any>(`${API}/admin/products/edit/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -298,8 +333,7 @@ export function useDeleteProduct() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: number) =>
-      fetch(`${API}/admin/products/${id}`, { method: 'DELETE' })
-        .then(res => { if (!res.ok) throw new Error('ลบไม่สำเร็จ'); return res.text() }),
+      fetchJson<any>(`${API}/admin/products/delete/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.adminProducts() })
     },

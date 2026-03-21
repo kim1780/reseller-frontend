@@ -7,9 +7,10 @@ import { formatCurrency } from '@/lib/mock-data'
 import {
   DollarSign, TrendingUp, TrendingDown, ShoppingCart,
   Truck, Store, Package, BarChart3, Award, ArrowUpRight,
+  ChevronLeft, ChevronRight
 } from 'lucide-react'
-
-const API = 'http://localhost:8080/api'
+import { Button } from '@/components/ui/button'
+import { useAdminReports } from '@/hooks/use-queries'
 
 interface ShopSale {
   shopId: number
@@ -34,34 +35,20 @@ interface ReportData {
   bestSellers: BestSeller[]
 }
 
+const PAGE_SIZE = 5
+
 export default function AdminReports() {
-  const [data, setData] = useState<ReportData | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-
-  useEffect(() => {
-    const fetchReport = async () => {
-      try {
-        const res = await fetch(`${API}/admin/reports/summary`)
-        if (res.ok) setData(await res.json())
-      } catch (e) {
-        console.error('❌ fetch report error:', e)
-      } finally {
-        setIsLoading(false)
-      }
-    }
-    fetchReport()
-
-    // ✅ Auto-refresh ทุก 30 วินาที
-    const interval = setInterval(fetchReport, 30000)
-    return () => clearInterval(interval)
-  }, [])
+  const { data, isLoading } = useAdminReports()
+  
+  const [shopPage, setShopPage] = useState(1)
+  const [productPage, setProductPage] = useState(1)
 
   const totalSales          = data?.totalSales ?? 0
   const adminRevenue        = data?.adminRevenue ?? 0
   const totalResellerProfit = data?.totalResellerProfit ?? 0
   const deliveredCount      = data?.deliveredCount ?? 0
-  const shopSales           = data?.shopSales ?? []
-  const bestSellers         = data?.bestSellers ?? []
+  const shopSales: ShopSale[] = data?.shopSales ?? []
+  const bestSellers: BestSeller[] = data?.bestSellers ?? []
   const profitMargin        = totalSales > 0 ? ((totalResellerProfit / totalSales) * 100).toFixed(1) : '0'
 
   if (isLoading) return (
@@ -73,13 +60,13 @@ export default function AdminReports() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold text-gray-900">Reports</h1>
-        <p className="text-gray-500 mt-1">สรุปรายงานยอดขายและผลการดำเนินงาน</p>
+        <h1 className="text-3xl font-bold text-foreground">Reports</h1>
+        <p className="text-muted-foreground mt-1">สรุปรายงานยอดขายและผลการดำเนินงาน</p>
       </div>
 
       {/* Main Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <Card className="border-0 shadow-lg shadow-sky-100/50 bg-gradient-to-br from-sky-500 to-sky-600 text-white overflow-hidden relative rounded-2xl">
+        <Card className="border-0 shadow-lg shadow-primary/20 bg-gradient-to-br from-sky-500 to-sky-600 text-white overflow-hidden relative rounded-2xl">
           <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
           <CardContent className="p-6 relative">
             <div className="flex items-start justify-between">
@@ -95,7 +82,7 @@ export default function AdminReports() {
           </CardContent>
         </Card>
 
-        <Card className="border-0 shadow-lg shadow-emerald-100/50 bg-gradient-to-br from-emerald-500 to-emerald-600 text-white overflow-hidden relative rounded-2xl">
+        <Card className="border-0 shadow-lg shadow-emerald-500/20 bg-gradient-to-br from-emerald-500 to-emerald-600 text-white overflow-hidden relative rounded-2xl">
           <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
           <CardContent className="p-6 relative">
             <div className="flex items-start justify-between">
@@ -111,7 +98,7 @@ export default function AdminReports() {
           </CardContent>
         </Card>
 
-        <Card className="border-0 shadow-lg shadow-purple-100/50 bg-gradient-to-br from-purple-500 to-purple-600 text-white overflow-hidden relative rounded-2xl">
+        <Card className="border-0 shadow-lg shadow-purple-500/20 bg-gradient-to-br from-purple-500 to-purple-600 text-white overflow-hidden relative rounded-2xl">
           <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
           <CardContent className="p-6 relative">
             <div className="flex items-start justify-between">
@@ -127,7 +114,7 @@ export default function AdminReports() {
           </CardContent>
         </Card>
 
-        <Card className="border-0 shadow-lg shadow-green-100/50 bg-gradient-to-br from-green-500 to-green-600 text-white overflow-hidden relative rounded-2xl">
+        <Card className="border-0 shadow-lg shadow-green-500/20 bg-gradient-to-br from-green-500 to-green-600 text-white overflow-hidden relative rounded-2xl">
           <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16" />
           <CardContent className="p-6 relative">
             <div className="flex items-start justify-between">
@@ -145,46 +132,46 @@ export default function AdminReports() {
       </div>
 
       {/* Profit Summary */}
-      <Card className="border border-gray-100 shadow-sm rounded-2xl overflow-hidden">
-        <CardHeader className="pb-4 bg-gray-50/50">
+      <Card className="border border-border shadow-sm rounded-2xl overflow-hidden">
+        <CardHeader className="pb-4 bg-muted/30">
           <CardTitle className="text-xl flex items-center gap-2">
-            <div className="w-8 h-8 bg-sky-100 rounded-lg flex items-center justify-center">
-              <BarChart3 className="w-4 h-4 text-sky-600" />
+            <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+              <BarChart3 className="w-4 h-4 text-primary" />
             </div>
             สรุปกำไรขาดทุน
           </CardTitle>
         </CardHeader>
         <CardContent className="p-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-gradient-to-br from-sky-50 to-sky-100/50 rounded-2xl p-6 text-center">
-              <div className="w-12 h-12 bg-sky-200 rounded-xl flex items-center justify-center mx-auto mb-4">
-                <ShoppingCart className="w-6 h-6 text-sky-700" />
+            <div className="bg-sky-500/5 rounded-2xl p-6 text-center">
+              <div className="w-12 h-12 bg-sky-500/10 rounded-xl flex items-center justify-center mx-auto mb-4">
+                <ShoppingCart className="w-6 h-6 text-sky-500" />
               </div>
-              <p className="text-sm text-gray-600 mb-2 font-medium">ยอดขายรวม</p>
-              <p className="text-3xl font-bold text-sky-700">{formatCurrency(totalSales)}</p>
+              <p className="text-sm text-muted-foreground mb-2 font-medium">ยอดขายรวม</p>
+              <p className="text-3xl font-bold text-sky-500">{formatCurrency(totalSales)}</p>
             </div>
-            <div className="bg-gradient-to-br from-amber-50 to-amber-100/50 rounded-2xl p-6 text-center">
-              <div className="w-12 h-12 bg-amber-200 rounded-xl flex items-center justify-center mx-auto mb-4">
-                <DollarSign className="w-6 h-6 text-amber-700" />
+            <div className="bg-amber-500/5 rounded-2xl p-6 text-center">
+              <div className="w-12 h-12 bg-amber-500/10 rounded-xl flex items-center justify-center mx-auto mb-4">
+                <DollarSign className="w-6 h-6 text-amber-500" />
               </div>
-              <p className="text-sm text-gray-600 mb-2 font-medium">ต้นทุน (Admin Revenue)</p>
-              <p className="text-3xl font-bold text-amber-700">{formatCurrency(adminRevenue)}</p>
+              <p className="text-sm text-muted-foreground mb-2 font-medium">ต้นทุน (Admin Revenue)</p>
+              <p className="text-3xl font-bold text-amber-500">{formatCurrency(adminRevenue)}</p>
             </div>
-            <div className="bg-gradient-to-br from-emerald-50 to-emerald-100/50 rounded-2xl p-6 text-center">
-              <div className="w-12 h-12 bg-emerald-200 rounded-xl flex items-center justify-center mx-auto mb-4">
-                <TrendingUp className="w-6 h-6 text-emerald-700" />
+            <div className="bg-emerald-500/5 rounded-2xl p-6 text-center">
+              <div className="w-12 h-12 bg-emerald-500/10 rounded-xl flex items-center justify-center mx-auto mb-4">
+                <TrendingUp className="w-6 h-6 text-emerald-500" />
               </div>
-              <p className="text-sm text-gray-600 mb-2 font-medium">กำไรสุทธิ (ตัวแทน)</p>
-              <p className="text-3xl font-bold text-emerald-700">{formatCurrency(totalResellerProfit)}</p>
-              <p className="text-sm mt-2 font-medium text-emerald-600 flex items-center justify-center gap-1">
+              <p className="text-sm text-muted-foreground mb-2 font-medium">กำไรสุทธิ (ตัวแทน)</p>
+              <p className="text-3xl font-bold text-emerald-500">{formatCurrency(totalResellerProfit)}</p>
+              <p className="text-sm mt-2 font-medium text-emerald-500 flex items-center justify-center gap-1">
                 <ArrowUpRight className="w-4 h-4" /> Margin {profitMargin}%
               </p>
             </div>
           </div>
 
-          <div className="mt-6 p-5 bg-gradient-to-r from-pink-50 to-sky-50 rounded-xl border border-pink-100">
-            <p className="text-sm text-gray-700">
-              <strong className="text-gray-800">หมายเหตุ:</strong> ตัวแทนได้รับกำไร = ราคาที่ตั้งขาย - ราคาทุนสินค้า x จำนวนที่ขายได้
+          <div className="mt-6 p-5 bg-primary/5 rounded-xl border border-primary/10">
+            <p className="text-sm text-muted-foreground">
+              <strong className="text-foreground">หมายเหตุ:</strong> ตัวแทนได้รับกำไร = ราคาที่ตั้งขาย - ราคาทุนสินค้า x จำนวนที่ขายได้
             </p>
           </div>
         </CardContent>
@@ -192,11 +179,11 @@ export default function AdminReports() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Sales by Shop */}
-        <Card className="border border-gray-100 shadow-sm rounded-2xl overflow-hidden">
-          <CardHeader className="pb-4 bg-gray-50/50">
+        <Card className="border border-border shadow-sm rounded-2xl overflow-hidden">
+          <CardHeader className="pb-4 bg-muted/30">
             <CardTitle className="text-xl flex items-center gap-2">
-              <div className="w-8 h-8 bg-sky-100 rounded-lg flex items-center justify-center">
-                <Store className="w-4 h-4 text-sky-600" />
+              <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+                <Store className="w-4 h-4 text-primary" />
               </div>
               ยอดขายแต่ละร้าน
             </CardTitle>
@@ -210,37 +197,53 @@ export default function AdminReports() {
                   </div>
                   <p className="text-gray-500">ไม่มีข้อมูล</p>
                 </div>
-              ) : shopSales.map((shop, index) => (
-                <div key={shop.shopId} className="flex items-center justify-between p-4 bg-gray-50 hover:bg-sky-50/50 rounded-xl transition-colors">
-                  <div className="flex items-center gap-4">
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm shadow-md ${
-                      index === 0 ? 'bg-gradient-to-br from-amber-400 to-amber-500' :
-                      index === 1 ? 'bg-gradient-to-br from-gray-400 to-gray-500' :
-                      index === 2 ? 'bg-gradient-to-br from-amber-600 to-amber-700' : 'bg-gray-300'
-                    }`}>
-                      {index === 0 ? <Award className="w-5 h-5" /> : index + 1}
+              ) : shopSales.slice((shopPage - 1) * PAGE_SIZE, shopPage * PAGE_SIZE).map((shop, index) => {
+                const globalIndex = (shopPage - 1) * PAGE_SIZE + index
+                return (
+                  <div key={shop.shopId} className="flex items-center justify-between p-4 bg-gray-50 hover:bg-sky-50/50 rounded-xl transition-colors">
+                    <div className="flex items-center gap-4">
+                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm shadow-md ${
+                        globalIndex === 0 ? 'bg-gradient-to-br from-amber-400 to-amber-500' :
+                        globalIndex === 1 ? 'bg-gradient-to-br from-gray-400 to-gray-500' :
+                        globalIndex === 2 ? 'bg-gradient-to-br from-amber-600 to-amber-700' : 'bg-muted'
+                      }`}>
+                        {globalIndex === 0 ? <Award className="w-5 h-5" /> : globalIndex + 1}
+                      </div>
+                      <div>
+                        <p className="font-semibold text-gray-900">{shop.shopName}</p>
+                        <p className="text-xs text-gray-500">{shop.orderCount} ออเดอร์</p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="font-semibold text-gray-900">{shop.shopName}</p>
-                      <p className="text-xs text-gray-500">{shop.orderCount} ออเดอร์</p>
+                    <div className="text-right">
+                      <p className="font-bold text-gray-900">{formatCurrency(shop.sales)}</p>
+                      <p className="text-xs text-emerald-600 font-medium">กำไร {formatCurrency(shop.profit)}</p>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <p className="font-bold text-gray-900">{formatCurrency(shop.sales)}</p>
-                    <p className="text-xs text-emerald-600 font-medium">กำไร {formatCurrency(shop.profit)}</p>
-                  </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
+
+            {/* Pagination Controls */}
+            {shopSales.length > PAGE_SIZE && (
+              <div className="flex items-center justify-center gap-4 mt-6">
+                <Button variant="outline" size="sm" onClick={() => setShopPage(p => p - 1)} disabled={shopPage === 1} className="rounded-lg">
+                  <ChevronLeft className="w-4 h-4 mr-1" /> ก่อนหน้า
+                </Button>
+                <span className="text-sm font-medium text-gray-500">หน้า {shopPage} / {Math.ceil(shopSales.length / PAGE_SIZE)}</span>
+                <Button variant="outline" size="sm" onClick={() => setShopPage(p => p + 1)} disabled={shopPage === Math.ceil(shopSales.length / PAGE_SIZE)} className="rounded-lg">
+                  ถัดไป <ChevronRight className="w-4 h-4 ml-1" />
+                </Button>
+              </div>
+            )}
           </CardContent>
         </Card>
 
         {/* Best Selling Products */}
-        <Card className="border border-gray-100 shadow-sm rounded-2xl overflow-hidden">
-          <CardHeader className="pb-4 bg-gray-50/50">
+        <Card className="border border-border shadow-sm rounded-2xl overflow-hidden">
+          <CardHeader className="pb-4 bg-muted/30">
             <CardTitle className="text-xl flex items-center gap-2">
-              <div className="w-8 h-8 bg-sky-100 rounded-lg flex items-center justify-center">
-                <Package className="w-4 h-4 text-sky-600" />
+              <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+                <Package className="w-4 h-4 text-primary" />
               </div>
               สินค้าขายดี (stock น้อยสุด)
             </CardTitle>
@@ -254,29 +257,45 @@ export default function AdminReports() {
                   </div>
                   <p className="text-gray-500">ไม่มีข้อมูล</p>
                 </div>
-              ) : bestSellers.map((product, index) => (
-                <div key={index} className="flex items-center justify-between p-4 bg-gray-50 hover:bg-sky-50/50 rounded-xl transition-colors">
-                  <div className="flex items-center gap-4">
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm shadow-md ${
-                      index === 0 ? 'bg-gradient-to-br from-amber-400 to-amber-500' :
-                      index === 1 ? 'bg-gradient-to-br from-gray-400 to-gray-500' :
-                      index === 2 ? 'bg-gradient-to-br from-amber-600 to-amber-700' : 'bg-gray-300'
-                    }`}>
-                      {index === 0 ? <Award className="w-5 h-5" /> : index + 1}
+              ) : bestSellers.slice((productPage - 1) * PAGE_SIZE, productPage * PAGE_SIZE).map((product, index) => {
+                const globalIndex = (productPage - 1) * PAGE_SIZE + index
+                return (
+                  <div key={globalIndex} className="flex items-center justify-between p-4 bg-gray-50 hover:bg-sky-50/50 rounded-xl transition-colors">
+                    <div className="flex items-center gap-4">
+                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm shadow-md ${
+                        globalIndex === 0 ? 'bg-gradient-to-br from-amber-400 to-amber-500' :
+                        globalIndex === 1 ? 'bg-gradient-to-br from-gray-400 to-gray-500' :
+                        globalIndex === 2 ? 'bg-gradient-to-br from-amber-600 to-amber-700' : 'bg-muted'
+                      }`}>
+                        {globalIndex === 0 ? <Award className="w-5 h-5" /> : globalIndex + 1}
+                      </div>
+                      <div className="flex items-center gap-3">
+                        {product.imageUrl && (
+                          <img src={product.imageUrl} alt="" className="w-8 h-8 rounded-lg object-cover" />
+                        )}
+                        <p className="font-semibold text-gray-900">{product.name}</p>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-3">
-                      {product.imageUrl && (
-                        <img src={product.imageUrl} alt="" className="w-8 h-8 rounded-lg object-cover" />
-                      )}
-                      <p className="font-semibold text-gray-900">{product.name}</p>
-                    </div>
+                    <Badge className="bg-sky-100 text-sky-700 border-sky-200 font-semibold">
+                      stock: {product.stock}
+                    </Badge>
                   </div>
-                  <Badge className="bg-sky-100 text-sky-700 border-sky-200 font-semibold">
-                    stock: {product.stock}
-                  </Badge>
-                </div>
-              ))}
+                )
+              })}
             </div>
+
+            {/* Pagination Controls */}
+            {bestSellers.length > PAGE_SIZE && (
+              <div className="flex items-center justify-center gap-4 mt-6">
+                <Button variant="outline" size="sm" onClick={() => setProductPage(p => p - 1)} disabled={productPage === 1} className="rounded-lg">
+                  <ChevronLeft className="w-4 h-4 mr-1" /> ก่อนหน้า
+                </Button>
+                <span className="text-sm font-medium text-gray-500">หน้า {productPage} / {Math.ceil(bestSellers.length / PAGE_SIZE)}</span>
+                <Button variant="outline" size="sm" onClick={() => setProductPage(p => p + 1)} disabled={productPage === Math.ceil(bestSellers.length / PAGE_SIZE)} className="rounded-lg">
+                  ถัดไป <ChevronRight className="w-4 h-4 ml-1" />
+                </Button>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

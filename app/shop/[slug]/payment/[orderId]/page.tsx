@@ -3,6 +3,10 @@
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { api } from '@/lib/api'
+import { Card, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { CheckCircle2, CreditCard, ChevronLeft, Package, Sparkles, Loader2, ArrowRight, Zap } from 'lucide-react'
 
 interface OrderItem {
   productName: string
@@ -20,19 +24,6 @@ interface OrderData {
   items: OrderItem[]
 }
 
-const S: Record<string, React.CSSProperties> = {
-  page: { minHeight: '100vh', background: 'linear-gradient(135deg, #faf5ff 0%, #ede9fe 40%, #e0f2fe 100%)', fontFamily: "'Nunito', sans-serif", position: 'relative', overflowX: 'hidden' },
-  blob1: { position: 'fixed', top: -80, right: -80, width: 320, height: 320, borderRadius: '50%', background: 'rgba(196,181,253,0.35)', filter: 'blur(60px)', zIndex: 0, pointerEvents: 'none' },
-  blob2: { position: 'fixed', bottom: -60, left: -60, width: 280, height: 280, borderRadius: '50%', background: 'rgba(186,230,253,0.4)', filter: 'blur(50px)', zIndex: 0, pointerEvents: 'none' },
-  wrap: { maxWidth: 480, margin: '0 auto', padding: '48px 20px 100px', position: 'relative', zIndex: 1 },
-  card: { background: 'rgba(255,255,255,0.85)', backdropFilter: 'blur(12px)', borderRadius: 20, padding: '20px', marginBottom: 16, border: '1.5px solid rgba(196,181,253,0.4)', boxShadow: '0 4px 20px rgba(139,92,246,0.08)' },
-  notice: { background: 'rgba(254,249,195,0.8)', border: '1.5px solid #fde68a', borderRadius: 14, padding: '14px 16px', marginBottom: 20, display: 'flex', gap: 10 },
-  divider: { height: 1, background: 'linear-gradient(90deg, transparent, #c4b5fd, transparent)', margin: '14px 0' },
-  payBtn: { width: '100%', padding: '18px', background: 'linear-gradient(135deg, #8b5cf6, #6366f1)', color: '#fff', border: 'none', borderRadius: 16, fontSize: 17, fontWeight: 800, cursor: 'pointer', boxShadow: '0 6px 20px rgba(99,102,241,0.4)', fontFamily: "'Nunito', sans-serif", transition: 'all 0.2s' },
-  skipBtn: { background: 'none', border: 'none', color: '#a78bfa', fontSize: 13, fontWeight: 700, cursor: 'pointer', textDecoration: 'underline', fontFamily: "'Nunito', sans-serif" },
-  successIcon: { width: 88, height: 88, borderRadius: '50%', background: 'linear-gradient(135deg, #bbf7d0, #d1fae5)', border: '3px solid #6ee7b7', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 40, margin: '0 auto 24px', boxShadow: '0 8px 24px rgba(52,211,153,0.3)' },
-}
-
 export default function PaymentPage() {
   const params = useParams()
   const router = useRouter()
@@ -48,14 +39,14 @@ export default function PaymentPage() {
 
   useEffect(() => {
     api.trackOrder(orderNumber).then(setOrder).catch(e => setError(e.message)).finally(() => setLoading(false))
-  }, [])
+  }, [orderNumber])
 
   useEffect(() => {
     if (!paid) return
     if (countdown <= 0) { router.push(`/track-order?order=${orderNumber}`); return }
     const t = setTimeout(() => setCountdown(c => c - 1), 1000)
     return () => clearTimeout(t)
-  }, [paid, countdown])
+  }, [paid, countdown, orderNumber, router])
 
   const handlePay = async () => {
     setPaying(true); setError('')
@@ -65,145 +56,178 @@ export default function PaymentPage() {
   }
 
   if (loading) return (
-    <div style={{ ...S.page, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <style>{`@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap'); @keyframes spin { to { transform: rotate(360deg) } }`}</style>
-      <div style={{ textAlign: 'center' }}>
-        <div style={{ width: 44, height: 44, borderRadius: '50%', border: '4px solid #e9d5ff', borderTopColor: '#7c3aed', animation: 'spin 0.7s linear infinite', margin: '0 auto 16px' }} />
-        <p style={{ color: '#a78bfa', fontSize: 14, fontWeight: 600 }}>กำลังโหลด...</p>
-      </div>
+    <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5 flex flex-col items-center justify-center p-6 text-center">
+      <Loader2 className="w-12 h-12 text-primary animate-spin mb-4" strokeWidth={3} />
+      <p className="text-muted-foreground font-bold animate-pulse">กำลังโหลดข้อมูลการชำระเงิน...</p>
     </div>
   )
 
   if (paid) return (
-    <div style={S.page}>
-      <style>{`@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap'); @keyframes pop { 0%{transform:scale(0.5);opacity:0} 70%{transform:scale(1.1)} 100%{transform:scale(1);opacity:1} }`}</style>
-      <div style={S.blob1} /><div style={S.blob2} />
-      <div style={{ ...S.wrap, textAlign: 'center' }}>
-        <div style={{ ...S.successIcon, animation: 'pop 0.5s ease both' }}>✓</div>
-        <h1 style={{ fontSize: 28, fontWeight: 900, color: '#3730a3', marginBottom: 8 }}>ชำระเงินสำเร็จ! 🎉</h1>
-        <p style={{ color: '#a78bfa', fontSize: 14, fontWeight: 600, marginBottom: 32 }}>ระบบกำลังดำเนินการจัดส่งสินค้าของคุณ</p>
-        <div style={S.card}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
-            <span style={{ color: '#9090b0', fontWeight: 600 }}>เลขที่ออเดอร์</span>
-            <span style={{ fontWeight: 800, color: '#7c3aed' }}>{orderNumber}</span>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: '#9090b0', fontWeight: 600 }}>สถานะ</span>
-            <span style={{ background: 'rgba(59,130,246,0.1)', color: '#3b82f6', border: '1px solid rgba(59,130,246,0.3)', borderRadius: 999, padding: '3px 12px', fontSize: 12, fontWeight: 700 }}>● รอดำเนินการ</span>
-          </div>
+    <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5 font-sans relative overflow-x-hidden flex items-center justify-center p-5">
+      <div className="fixed -top-20 -right-20 w-80 h-80 bg-emerald-500/10 rounded-full blur-[80px] pointer-events-none" />
+      <div className="fixed -bottom-16 -left-16 w-72 h-72 bg-primary/10 rounded-full blur-[80px] pointer-events-none" />
+
+      <div className="max-w-md w-full text-center relative z-10 animate-in fade-in zoom-in duration-500">
+        <div className="w-24 h-24 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-full flex items-center justify-center mx-auto mb-8 shadow-2xl shadow-emerald-500/30 border-4 border-background scale-110">
+          <CheckCircle2 className="w-14 h-14 text-white" strokeWidth={3} />
         </div>
-        <div style={{ ...S.card, background: 'rgba(245,243,255,0.9)', marginBottom: 24 }}>
-          <p style={{ color: '#9090b0', fontSize: 13, fontWeight: 600 }}>
-            Redirect ใน <span style={{ color: '#7c3aed', fontWeight: 900, fontSize: 20 }}>{countdown}</span> วินาที...
+        
+        <h1 className="text-4xl font-black text-foreground mb-3 tracking-tight">ชำระเงินสำเร็จ! 🎉</h1>
+        <p className="text-muted-foreground font-medium mb-10">ระบบได้รับยอดชำระและกำลังดำเนินการจัดส่งสินค้า</p>
+
+        <Card className="border-border/50 bg-background/80 backdrop-blur-xl rounded-[2rem] shadow-2xl shadow-emerald-500/5 mb-8 overflow-hidden border-2">
+          <CardContent className="p-8">
+            <div className="space-y-4">
+              <div className="flex justify-between items-center text-sm border-b border-border/10 pb-4">
+                <span className="text-muted-foreground font-bold">เลขที่ออเดอร์</span>
+                <span className="font-black text-primary text-lg">{orderNumber}</span>
+              </div>
+              <div className="flex justify-between items-center text-sm">
+                <span className="text-muted-foreground font-bold">สถานะการจัดส่ง</span>
+                <Badge className="bg-blue-500/10 text-blue-500 border-blue-500/20 px-4 py-1.5 rounded-full font-black text-[10px] uppercase tracking-widest">
+                  ● รอดำเนินการ
+                </Badge>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-primary/20 bg-primary/5 border-dashed rounded-2xl p-6 mb-10">
+          <p className="text-muted-foreground font-bold text-sm">
+            ระบบกำลังพาไปหน้าติดตามพัสดุใน <span className="text-primary text-2xl font-black mx-1">{countdown}</span> วินาที...
           </p>
-        </div>
-        <button onClick={() => router.push(`/track-order?order=${orderNumber}`)} style={S.payBtn}>ติดตามออเดอร์ →</button>
+        </Card>
+
+        <Button 
+          onClick={() => router.push(`/track-order?order=${orderNumber}`)} 
+          className="w-full h-16 bg-gradient-to-r from-primary to-indigo-600 text-white font-black rounded-2xl shadow-xl shadow-primary/25 hover:scale-[1.02] active:scale-[0.98] transition-all text-lg"
+        >
+          ติดตามออเดอร์เดี๋ยวนี้ →
+        </Button>
       </div>
     </div>
   )
 
   return (
-    <div style={S.page}>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
-        @keyframes spin { to { transform: rotate(360deg) } }
-        .pay-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,0.5) !important; }
-      `}</style>
-      <div style={S.blob1} /><div style={S.blob2} />
-      <div style={S.wrap}>
+    <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5 font-sans relative overflow-x-hidden">
+      <div className="fixed -top-20 -right-20 w-80 h-80 bg-primary/10 rounded-full blur-[80px] pointer-events-none" />
+      <div className="fixed -bottom-16 -left-16 w-72 h-72 bg-secondary/10 rounded-full blur-[80px] pointer-events-none" />
 
-        {/* Step pill + title */}
-        <div style={{ marginBottom: 28 }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(196,181,253,0.3)', border: '1.5px solid #c4b5fd', borderRadius: 999, padding: '5px 14px', marginBottom: 10 }}>
-            <span style={{ fontSize: 12, fontWeight: 800, color: '#7c3aed' }}>ขั้นตอนที่ 2 / 2</span>
+      <div className="max-w-lg mx-auto px-5 py-12 relative z-10">
+        <Button variant="ghost" onClick={() => router.back()} className="mb-8 text-muted-foreground hover:text-primary transition-colors">
+          <ChevronLeft className="w-4 h-4 mr-1" /> ย้อนกลับ
+        </Button>
+
+        <div className="flex items-center gap-3 mb-2">
+          <div className="px-3 py-1 bg-primary/10 border border-primary/20 rounded-full">
+            <span className="text-[10px] font-black text-primary uppercase tracking-widest">ขั้นตอนที่ 2 / 2</span>
           </div>
-          <h1 style={{ fontSize: 28, fontWeight: 900, color: '#3730a3' }}>ชำระเงิน</h1>
+          <Sparkles className="w-4 h-4 text-amber-500 animate-pulse" />
         </div>
+        <h1 className="text-3xl font-black text-foreground mb-10">ชำระเงิน</h1>
 
-        <div style={S.notice}>
-          <span style={{ fontSize: 18, flexShrink: 0 }}>⚡</span>
-          <p style={{ color: '#92400e', fontSize: 13, fontWeight: 700, lineHeight: 1.5 }}>ระบบจำลองการชำระเงิน — กดปุ่ม "จ่ายเงิน" เพื่อดำเนินการต่อ</p>
+        <div className="bg-amber-500/10 border-2 border-dashed border-amber-500/30 rounded-3xl p-6 mb-8 flex gap-4 items-start">
+          <div className="w-10 h-10 bg-amber-500 rounded-2xl flex items-center justify-center shrink-0 shadow-lg shadow-amber-500/20">
+            <Zap className="w-6 h-6 text-white" fill="white" />
+          </div>
+          <div>
+            <p className="text-amber-700 dark:text-amber-500 font-black text-sm uppercase tracking-wider mb-1">ระบบจำลองการชำระเงิน</p>
+            <p className="text-amber-600/80 dark:text-amber-500/80 text-xs font-bold leading-relaxed">กดปุ่ม "จ่ายเงิน" ด้านล่างเพื่อดำเนินการต่อ ไม่ต้องใช้บัตรเครดิตจริง</p>
+          </div>
         </div>
 
         {order && (
-          <div style={S.card}>
-            <p style={{ fontSize: 12, fontWeight: 800, color: '#7c3aed', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 14 }}>สรุปรายการสั่งซื้อ</p>
+          <div className="space-y-6">
+            <Card className="border-border/50 bg-background/80 backdrop-blur-md rounded-3xl shadow-xl shadow-primary/5">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-2 mb-6">
+                  <Package className="w-4 h-4 text-primary" />
+                  <h3 className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">สรุปรายการสั่งซื้อ</h3>
+                </div>
 
-            {/* ✅ รายการสินค้า */}
-            {order.items && order.items.length > 0 && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 14 }}>
-                {order.items.map((item, idx) => (
-                  <div key={idx} style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '10px 12px', background: 'rgba(245,243,255,0.7)', borderRadius: 14, border: '1px solid rgba(196,181,253,0.3)' }}>
-                    {/* รูปสินค้า */}
-                    <div style={{ width: 52, height: 52, borderRadius: 12, background: 'linear-gradient(135deg,#f5f3ff,#ede9fe)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'hidden', border: '1.5px solid rgba(196,181,253,0.3)' }}>
-                      {item.productImage
-                        ? <img src={item.productImage} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                        : <span style={{ fontSize: 24 }}>📦</span>}
-                    </div>
-                    {/* ชื่อ + จำนวน */}
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <p style={{ fontSize: 14, fontWeight: 700, color: '#3730a3', marginBottom: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {item.productName || 'สินค้า'}
+                <div className="space-y-3 mb-8">
+                  {order.items?.map((item, idx) => (
+                    <div key={idx} className="flex gap-4 p-3 bg-muted/30 rounded-2xl border border-border/10 items-center">
+                      <div className="w-12 h-12 bg-background rounded-xl overflow-hidden shadow-sm shrink-0 border border-border/50 flex items-center justify-center">
+                        {item.productImage ? (
+                          <img src={item.productImage} className="w-full h-full object-cover" alt="" />
+                        ) : (
+                          <Package className="w-6 h-6 text-muted-foreground/20" />
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-bold text-foreground text-xs truncate mb-0.5">{item.productName || 'สินค้า'}</p>
+                        <p className="text-[10px] text-muted-foreground font-black uppercase tracking-tighter">
+                          {item.quantity} ชิ้น × ฿{Number(item.sellingPrice).toLocaleString()}
+                        </p>
+                      </div>
+                      <p className="font-black text-primary text-sm whitespace-nowrap">
+                        ฿{(Number(item.sellingPrice) * item.quantity).toLocaleString()}
                       </p>
-                      <p style={{ fontSize: 12, color: '#a78bfa', fontWeight: 600 }}>
-                        {item.quantity} ชิ้น × ฿{Number(item.sellingPrice).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                      </p>
                     </div>
-                    {/* ราคารวม */}
-                    <p style={{ fontSize: 14, fontWeight: 900, color: '#7c3aed', flexShrink: 0 }}>
-                      ฿{(Number(item.sellingPrice) * item.quantity).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-                    </p>
+                  ))}
+                </div>
+
+                <div className="h-px bg-primary/10 mb-6" />
+
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="text-muted-foreground font-black uppercase tracking-[0.15em]">เลขที่ออเดอร์</span>
+                    <span className="font-black text-foreground">{order.orderNumber}</span>
                   </div>
-                ))}
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="text-muted-foreground font-black uppercase tracking-[0.15em]">ชื่อผู้สั่ง</span>
+                    <span className="font-black text-foreground">{order.customerName}</span>
+                  </div>
+                </div>
+
+                <div className="h-px bg-primary/10 my-6" />
+
+                <div className="flex justify-between items-center px-1">
+                  <span className="font-black text-foreground uppercase tracking-[0.1em]">ยอดที่ต้องชำระ</span>
+                  <span className="text-3xl font-black text-primary tracking-tight">
+                    ฿{Number(order.totalAmount).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-border/50 bg-background/40 backdrop-blur-md rounded-3xl p-10 text-center border-2 border-dashed group hover:border-primary/30 transition-colors">
+              <div className="w-24 h-24 bg-gradient-to-br from-primary/10 to-indigo-500/10 rounded-[2rem] flex items-center justify-center mx-auto mb-4 border-2 border-primary/20 group-hover:scale-110 transition-transform duration-500">
+                <CreditCard className="w-10 h-10 text-primary" strokeWidth={2.5} />
+              </div>
+              <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.3em]">ระบบจำลอง — ไม่ต้องสแกน</p>
+            </Card>
+
+            {error && (
+              <div className="bg-destructive/10 text-destructive text-xs p-4 rounded-2xl border border-destructive/20 font-bold animate-shake text-center">
+                ⚠ {error}
               </div>
             )}
 
-            <div style={S.divider} />
-
-            {/* ข้อมูล order */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 4 }}>
-              {[['เลขที่ออเดอร์', order.orderNumber], ['ชื่อผู้สั่ง', order.customerName]].map(([k, v]) => (
-                <div key={k} style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: '#9090b0', fontWeight: 600, fontSize: 14 }}>{k}</span>
-                  <span style={{ fontWeight: 700, color: '#3730a3', fontSize: 14 }}>{v}</span>
-                </div>
-              ))}
-            </div>
-
-            <div style={S.divider} />
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontWeight: 800, color: '#3730a3' }}>ยอดที่ต้องชำระ</span>
-              <span style={{ fontSize: 28, fontWeight: 900, color: '#7c3aed' }}>
-                ฿{Number(order.totalAmount).toLocaleString('th-TH', { minimumFractionDigits: 2 })}
-              </span>
+            <div className="space-y-4 pt-4">
+              <Button 
+                onClick={handlePay} 
+                disabled={paying}
+                className="w-full h-20 bg-gradient-to-r from-primary via-indigo-600 to-purple-600 hover:scale-[1.02] active:scale-[0.98] transition-all text-white font-black text-xl rounded-[2.5rem] shadow-2xl shadow-primary/30 group"
+              >
+                {paying ? (
+                  <span className="flex items-center gap-3"><Loader2 className="w-6 h-6 animate-spin" strokeWidth={3} /> กำลังดำเนินการ...</span>
+                ) : (
+                  <span className="flex items-center gap-3">💳 จ่ายเงิน (จำลอง) <ArrowRight className="w-7 h-7 group-hover:translate-x-3 transition-transform" strokeWidth={3} /></span>
+                )}
+              </Button>
+              
+              <Button 
+                variant="ghost" 
+                onClick={() => router.push(`/track-order?order=${orderNumber}`)} 
+                className="w-full h-12 text-muted-foreground hover:text-primary font-bold rounded-2xl underline decoration-primary/20 underline-offset-8"
+              >
+                ข้ามไปติดตามออเดอร์
+              </Button>
             </div>
           </div>
         )}
-
-        {/* Mock QR */}
-        <div style={{ ...S.card, textAlign: 'center', padding: 32, marginBottom: 20 }}>
-          <div style={{ width: 100, height: 100, margin: '0 auto 12px', background: 'linear-gradient(135deg, #f5f3ff, #ede9fe)', borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 44, border: '2px dashed #c4b5fd' }}>
-            💳
-          </div>
-          <p style={{ color: '#c4b5fd', fontSize: 12, fontWeight: 700 }}>ระบบจำลอง — ไม่ต้องสแกน</p>
-        </div>
-
-        {error && (
-          <div style={{ background: 'rgba(254,226,226,0.8)', border: '1.5px solid #fca5a5', borderRadius: 12, padding: '12px 16px', marginBottom: 16, color: '#ef4444', fontSize: 13, fontWeight: 700 }}>
-            ⚠ {error}
-          </div>
-        )}
-
-        <button className="pay-btn" onClick={handlePay} disabled={paying}
-          style={{ ...S.payBtn, opacity: paying ? 0.7 : 1, marginBottom: 16 }}>
-          {paying ? 'กำลังดำเนินการ...' : '💳 จ่ายเงิน (จำลอง)'}
-        </button>
-        <div style={{ textAlign: 'center' }}>
-          <button onClick={() => router.push(`/track-order?order=${orderNumber}`)} style={S.skipBtn}>
-            ข้ามไปติดตามออเดอร์
-          </button>
-        </div>
       </div>
     </div>
   )
