@@ -62,7 +62,14 @@ export default function AdminProducts() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (formData.minPrice < formData.costPrice) { alert('ราคาขั้นต่ำต้องมากกว่าหรือเท่ากับราคาทุน'); return }
+    if (formData.costPrice <= 0 || formData.minPrice <= 0) {
+      alert('ราคาทุนและราคาขั้นต่ำต้องมากกว่า 0 บาท')
+      return
+    }
+    if (formData.minPrice < formData.costPrice) { 
+      alert('ราคาขั้นต่ำต้องมากกว่าหรือเท่ากับราคาทุน')
+      return 
+    }
     try {
       if (editingProduct) {
         await editProduct.mutateAsync({ id: editingProduct.id, ...formData })

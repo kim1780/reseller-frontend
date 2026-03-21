@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Users, CheckCircle, XCircle, Search, Mail, Phone, MapPin, Store, Calendar, ChevronLeft, ChevronRight } from 'lucide-react'
-import { useAdminDashboard, useApproveReseller, useRejectReseller } from '@/hooks/use-queries'
+import { useAdminResellersData, useApproveReseller, useRejectReseller } from '@/hooks/use-queries'
 
 interface Reseller {
   id: number
@@ -28,11 +28,11 @@ export default function AdminResellers() {
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [page, setPage] = useState(1)
 
-  const { data, isLoading } = useAdminDashboard()
+  const { data, isLoading } = useAdminResellersData()
   const approveReseller = useApproveReseller()
   const rejectReseller = useRejectReseller()
 
-  const resellers: Reseller[] = data?.resellers ?? []
+  const resellers: Reseller[] = data ?? []
 
   const handleApprove = async (id: number) => {
     if (!confirm('ยืนยันการ "อนุมัติ" ตัวแทนคนนี้?')) return

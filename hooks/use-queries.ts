@@ -35,6 +35,8 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
 
 export const queryKeys = {
   // Reseller
+  resellerDashboardData: (shopId: number) => ['reseller-dashboard-data', shopId] as const,
+  resellerProductsData: (shopId: number) => ['reseller-products-data', shopId] as const,
   dashboard: (shopId: number) => ['dashboard', shopId] as const,
   shopOrders: (shopId: number) => ['shopOrders', shopId] as const,
   wallet: (shopId: number) => ['wallet', shopId] as const,
@@ -51,6 +53,24 @@ export const queryKeys = {
 // ============================================
 // Reseller Queries
 // ============================================
+
+export function useResellerDashboardData(shopId: number | undefined) {
+  return useQuery({
+    queryKey: queryKeys.resellerDashboardData(shopId!),
+    queryFn: () => fetchJson<{ dashboard: any; orders: any[]; wallet: any }>(`/api/reseller/dashboard-data?shopId=${shopId}`),
+    enabled: !!shopId,
+    refetchInterval: 30000,
+  })
+}
+
+export function useResellerProductsData(shopId: number | undefined) {
+  return useQuery({
+    queryKey: queryKeys.resellerProductsData(shopId!),
+    queryFn: () => fetchJson<{ centralProducts: any[]; shopProducts: any[] }>(`/api/reseller/products-data?shopId=${shopId ?? ''}`),
+    enabled: true, // we fetch central products even without shopId sometimes, though reseller usually has shopId
+    refetchInterval: 30000,
+  })
+}
 
 export function useDashboard(shopId: number | undefined) {
   return useQuery({
@@ -146,17 +166,15 @@ export function useAdminOrdersData(page = 0, size = 10) {
   return useQuery({
     queryKey: [...queryKeys.adminOrdersData(), page, size],
     queryFn: async () => {
-      const [ordersRes, resellers] = await Promise.all([
-        fetchJson<any>(`${API}/admin/orders/all?page=${page}&size=${size}`),
-        fetchJson<any[]>(`${API}/admin/resellers/all`),
-      ])
-      const orders = Array.isArray(ordersRes) ? ordersRes : (ordersRes?.orders ?? [])
+      // ✅ ยิงไปที่ Next.js API Route แค่เส้นเดียว (Browser เห็นเส้นเดียว)
+      const res = await fetchJson<any>(`/api/admin/orders-data?page=${page}&size=${size}`)
       return {
-        orders,
-        resellers: resellers ?? [],
-        totalOrders: ordersRes?.totalOrders ?? orders.length,
-        totalPages: ordersRes?.totalPages ?? 1,
-        currentPage: ordersRes?.currentPage ?? page,
+        orders: res.orders ?? [],
+        resellers: res.resellers ?? [],
+        totalOrders: res.totalOrders ?? 0,
+        totalPages: res.totalPages ?? 1,
+        currentPage: res.currentPage ?? page,
+        statusCounts: res.statusCounts,
       }
     },
     staleTime: 60000,
@@ -166,13 +184,19 @@ export function useAdminOrdersData(page = 0, size = 10) {
   })
 }
 
+export function useAdminResellersData() {
+  return useQuery({
+    queryKey: ['admin', 'resellers-data'],
+    queryFn: () => fetchJson<any[]>(`/api/admin/resellers-data`),
+    staleTime: 60000,
+  })
+}
+
 export function useAdminProducts() {
   return useQuery({
     queryKey: queryKeys.adminProducts(),
-    queryFn: async () => {
-      const data = await fetchJson<any[]>(`${API}/admin/products/all`)
-      return Array.isArray(data) ? data : []
-    },
+    queryFn: () => fetchJson<any[]>(`/api/admin/products-data`),
+    staleTime: 60000,
   })
 }
 
@@ -203,6 +227,7 @@ export function useUpdateOrderStatus() {
       qc.invalidateQueries({ queryKey: queryKeys.shopOrders(shopId) })
       qc.invalidateQueries({ queryKey: queryKeys.dashboard(shopId) })
       qc.invalidateQueries({ queryKey: queryKeys.wallet(shopId) })
+      qc.invalidateQueries({ queryKey: queryKeys.resellerDashboardData(shopId) })
     },
   })
 }
@@ -219,6 +244,8 @@ export function useAddProductToShop() {
     onSuccess: (_data, { shopId }) => {
       qc.invalidateQueries({ queryKey: queryKeys.shopProducts(shopId) })
       qc.invalidateQueries({ queryKey: queryKeys.centralProducts() })
+      qc.invalidateQueries({ queryKey: queryKeys.resellerProductsData(shopId) })
+      qc.invalidateQueries({ queryKey: queryKeys.resellerDashboardData(shopId) })
     },
   })
 }
@@ -234,6 +261,7 @@ export function useUpdateProductPrice() {
       }),
     onSuccess: (_data, { shopId }) => {
       qc.invalidateQueries({ queryKey: queryKeys.shopProducts(shopId) })
+      qc.invalidateQueries({ queryKey: queryKeys.resellerProductsData(shopId) })
     },
   })
 }
@@ -245,6 +273,8 @@ export function useDeleteShopProduct() {
       fetchJson<any>(`${API}/reseller/shops/${shopId}/products/${shopProductId}`, { method: 'DELETE' }),
     onSuccess: (_data, { shopId }) => {
       qc.invalidateQueries({ queryKey: queryKeys.shopProducts(shopId) })
+      qc.invalidateQueries({ queryKey: queryKeys.resellerProductsData(shopId) })
+      qc.invalidateQueries({ queryKey: queryKeys.resellerDashboardData(shopId) })
     },
   })
 }

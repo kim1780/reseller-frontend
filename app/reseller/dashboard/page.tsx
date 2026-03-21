@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useAuth } from '@/lib/auth-context'
 import { formatCurrency, formatDateTime } from '@/lib/mock-data'
-import { useDashboard, useShopOrders, useWallet } from '@/hooks/use-queries'
+import { useResellerDashboardData } from '@/hooks/use-queries'
 import {
   Wallet, Truck, Package, ShoppingCart,
   Link as LinkIcon, ArrowUpRight, Copy, CheckCircle, Sparkles,
@@ -20,12 +20,13 @@ export default function ResellerDashboard() {
   const { user, isLoading: authLoading } = useAuth()
   const [copied, setCopied] = useState(false)
 
-  const { data: dashboard, isLoading: dashLoading } = useDashboard(user?.shopId)
-  const { data: orders } = useShopOrders(user?.shopId)
-  const { data: walletData } = useWallet(user?.shopId)
+  const { data, isLoading } = useResellerDashboardData(user?.shopId)
+  
+  const dashboard = data?.dashboard
+  const orders = data?.orders ?? []
+  const walletData = data?.wallet
 
-  const isLoading = dashLoading
-  const recentOrders = (orders ?? []).slice(0, 5)
+  const recentOrders = orders.slice(0, 5)
   const walletHistory = walletData?.history?.slice(0, 3) ?? []
 
   if (authLoading) {

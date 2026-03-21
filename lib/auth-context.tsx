@@ -33,12 +33,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const savedUser = localStorage.getItem('currentUser')
       if (savedUser) {
         const parsed = JSON.parse(savedUser)
+        console.log('[AuthProvider] User loaded from localStorage:', parsed.role)
         setUser(parsed)
+      } else {
+        console.log('[AuthProvider] No user found in localStorage')
       }
-    } catch {
+    } catch (e) {
+      console.error('[AuthProvider] Failed to parse user:', e)
       localStorage.removeItem('currentUser')
     } finally {
-      // ✅ isLoading = false หลังจาก read localStorage เสร็จเสมอ
+      console.log('[AuthProvider] Initialization complete, setting isLoading to false')
       setIsLoading(false)
     }
   }, [])

@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dialog'
 import { useAuth } from '@/lib/auth-context'
 import { formatCurrency } from '@/lib/mock-data'
-import { useCentralProducts, useShopProducts, useAddProductToShop, useUpdateProductPrice } from '@/hooks/use-queries'
+import { useResellerProductsData, useAddProductToShop, useUpdateProductPrice } from '@/hooks/use-queries'
 import { Search, Package, Plus, TrendingUp, RefreshCw, Pencil, CheckCircle } from 'lucide-react'
 
 export default function ResellerProducts() {
@@ -22,8 +22,11 @@ export default function ResellerProducts() {
   const [page, setPage] = useState(1)
   const PAGE_SIZE = 12
 
-  const { data: allProducts = [], isLoading, error: loadError, refetch } = useCentralProducts()
-  const { data: myShopProducts = [] } = useShopProducts(user?.shopId)
+  const { data, isLoading, error: loadError, refetch } = useResellerProductsData(user?.shopId)
+  
+  const allProducts = data?.centralProducts ?? []
+  const myShopProducts = data?.shopProducts ?? []
+
   const addMutation = useAddProductToShop()
   const updatePriceMutation = useUpdateProductPrice()
 
@@ -47,7 +50,10 @@ export default function ResellerProducts() {
     myShopProducts.find((sp: any) => sp.productId === productId)
 
   const handleAddToShop = async () => {
-    if (!selectedProduct || sellingPrice < selectedProduct.minPrice || !user.shopId) return
+    if (!selectedProduct) return
+    if (sellingPrice <= 0) { alert('ราคาขายต้องมากกว่า 0 บาท'); return }
+    if (sellingPrice < selectedProduct.minPrice) { alert('ราคาขายห้ามต่ำกว่าราคาขั้นต่ำที่ระบบตั้งไว้'); return }
+    if (!user.shopId) return
     try {
       await addMutation.mutateAsync({ shopId: user.shopId, productId: selectedProduct.id, sellingPrice })
       setSelectedProduct(null)
@@ -58,7 +64,10 @@ export default function ResellerProducts() {
   }
 
   const handleUpdatePrice = async () => {
-    if (!selectedProduct || sellingPrice < selectedProduct.minPrice || !user.shopId) return
+    if (!selectedProduct) return
+    if (sellingPrice <= 0) { alert('ราคาขายต้องมากกว่า 0 บาท'); return }
+    if (sellingPrice < selectedProduct.minPrice) { alert('ราคาขายห้ามต่ำกว่าราคาขั้นต่ำที่ระบบตั้งไว้'); return }
+    if (!user.shopId) return
     const shopProduct = getMyShopProduct(selectedProduct.id)
     if (!shopProduct) return
     try {
