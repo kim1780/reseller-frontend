@@ -39,7 +39,7 @@ export default function AdminDashboard() {
   if (!stats) return <div className="text-center py-20 text-red-500">ไม่สามารถเชื่อมต่อฐานข้อมูลได้</div>
 
   // ฟังก์ชันแปลงตัวเลขเป็นเงินบาท
-  const formatMoney = (amount: number) => 
+  const formatMoney = (amount: number) =>
     new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB' }).format(amount || 0)
 
   return (

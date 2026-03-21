@@ -1,11 +1,12 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
-import { Users, CheckCircle, XCircle, Search, Mail, Phone, MapPin, Store, Calendar } from 'lucide-react'
+import { Users, CheckCircle, XCircle, Search, Mail, Phone, MapPin, Store, Calendar, ChevronLeft, ChevronRight } from 'lucide-react'
+import { useAdminDashboard, useApproveReseller, useRejectReseller } from '@/hooks/use-queries'
 
 interface Reseller {
   id: number
@@ -17,43 +18,35 @@ interface Reseller {
   shopName?: string
   shopSlug?: string
   shopId?: number
-  createdAt?: string // ✅ เพิ่ม
+  createdAt?: string
 }
 
+const PAGE_SIZE = 10
+
 export default function AdminResellers() {
-  const [resellers, setResellers] = useState<Reseller[]>([])
   const [searchTerm, setSearchTerm] = useState('')
-  const [isLoading, setIsLoading] = useState(true)
+  const [statusFilter, setStatusFilter] = useState<string>('all')
+  const [page, setPage] = useState(1)
 
-  const fetchResellers = async () => {
-    try {
-      setIsLoading(true)
-      const res = await fetch('http://localhost:8080/api/admin/resellers/all')
-      if (res.ok) setResellers(await res.json())
-    } catch (error) {
-      console.error('Error fetching resellers:', error)
-    } finally {
-      setIsLoading(false)
-    }
-  }
+  const { data, isLoading } = useAdminDashboard()
+  const approveReseller = useApproveReseller()
+  const rejectReseller = useRejectReseller()
 
-  useEffect(() => { fetchResellers() }, [])
+  const resellers: Reseller[] = data?.resellers ?? []
 
   const handleApprove = async (id: number) => {
     if (!confirm('ยืนยันการ "อนุมัติ" ตัวแทนคนนี้?')) return
     try {
-      const res = await fetch(`http://localhost:8080/api/admin/resellers/${id}/approve`, { method: 'PUT' })
-      if (res.ok) { alert('อนุมัติตัวแทนเรียบร้อยแล้ว!'); fetchResellers() }
-      else alert(await res.text())
+      await approveReseller.mutateAsync(id)
+      alert('อนุมัติตัวแทนเรียบร้อยแล้ว!')
     } catch { alert('เกิดข้อผิดพลาดในการเชื่อมต่อกับเซิร์ฟเวอร์') }
   }
 
   const handleReject = async (id: number) => {
     if (!confirm('ยืนยันการ "ปฏิเสธ" ตัวแทนคนนี้?')) return
     try {
-      const res = await fetch(`http://localhost:8080/api/admin/resellers/${id}/reject`, { method: 'PUT' })
-      if (res.ok) { alert('ปฏิเสธตัวแทนเรียบร้อยแล้ว'); fetchResellers() }
-      else alert(await res.text())
+      await rejectReseller.mutateAsync(id)
+      alert('ปฏิเสธตัวแทนเรียบร้อยแล้ว')
     } catch { alert('เกิดข้อผิดพลาดในการเชื่อมต่อกับเซิร์ฟเวอร์') }
   }
 
@@ -65,13 +58,27 @@ export default function AdminResellers() {
     })
   }
 
-  const filteredResellers = resellers.filter(r =>
-    r.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    r.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    r.shopName?.toLowerCase().includes(searchTerm.toLowerCase())
-  )
+  const statusCounts = {
+    all: resellers.length,
+    pending: resellers.filter(r => r.status === 'pending').length,
+    approved: resellers.filter(r => r.status === 'approved').length,
+    rejected: resellers.filter(r => r.status === 'rejected').length,
+  }
 
-  const pendingCount = resellers.filter(r => r.status === 'pending').length
+  const filtered = resellers
+    .filter(r => {
+      const matchSearch =
+        r.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        r.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        r.shopName?.toLowerCase().includes(searchTerm.toLowerCase())
+      const matchStatus = statusFilter === 'all' || r.status === statusFilter
+      return matchSearch && matchStatus
+    })
+    .sort((a, b) => a.id - b.id)
+
+  const totalPages = Math.ceil(filtered.length / PAGE_SIZE)
+  const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+  const pendingCount = statusCounts.pending
 
   return (
     <div className="space-y-6">
@@ -88,10 +95,38 @@ export default function AdminResellers() {
       )}
 
       <Card className="border border-gray-100 shadow-sm rounded-2xl">
-        <CardContent className="p-4">
+        <CardContent className="p-4 space-y-3">
           <div className="relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-            <Input placeholder="ค้นหาชื่อ, อีเมล หรือชื่อร้าน..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-12 h-12 rounded-xl border-gray-200" />
+            <Input
+              placeholder="ค้นหาชื่อ, อีเมล หรือชื่อร้าน..."
+              value={searchTerm}
+              onChange={(e) => { setSearchTerm(e.target.value); setPage(1) }}
+              className="pl-12 h-12 rounded-xl border-gray-200"
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {([
+              { key: 'all', label: 'ทั้งหมด', color: 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200', active: 'bg-indigo-500 text-white border-indigo-500' },
+              { key: 'pending', label: 'รออนุมัติ', color: 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100', active: 'bg-amber-500 text-white border-amber-500' },
+              { key: 'approved', label: 'อนุมัติแล้ว', color: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100', active: 'bg-emerald-500 text-white border-emerald-500' },
+              { key: 'rejected', label: 'ปฏิเสธ', color: 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100', active: 'bg-red-500 text-white border-red-500' },
+            ] as const).map(tab => (
+              <button
+                key={tab.key}
+                onClick={() => { setStatusFilter(tab.key); setPage(1) }}
+                className={`flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-medium border transition-all ${
+                  statusFilter === tab.key ? tab.active : tab.color
+                }`}
+              >
+                {tab.label}
+                <span className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${
+                  statusFilter === tab.key ? 'bg-white/20' : 'bg-black/5'
+                }`}>
+                  {statusCounts[tab.key]}
+                </span>
+              </button>
+            ))}
           </div>
         </CardContent>
       </Card>
@@ -102,7 +137,7 @@ export default function AdminResellers() {
             <div className="w-8 h-8 bg-indigo-100 rounded-lg flex items-center justify-center">
               <Users className="w-4 h-4 text-indigo-600" />
             </div>
-            รายชื่อตัวแทนทั้งหมด ({filteredResellers.length})
+            รายชื่อตัวแทนทั้งหมด ({filtered.length})
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
@@ -127,9 +162,9 @@ export default function AdminResellers() {
                       กำลังโหลดข้อมูล...
                     </div>
                   </td></tr>
-                ) : filteredResellers.length === 0 ? (
+                ) : paginated.length === 0 ? (
                   <tr><td colSpan={7} className="py-12 text-center text-gray-500">ไม่พบข้อมูลตัวแทนจำหน่าย</td></tr>
-                ) : filteredResellers.map((user, index) => (
+                ) : paginated.map((user, index) => (
                   <tr key={user.id} className={`border-b border-gray-50 hover:bg-indigo-50/30 transition-colors ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50/30'}`}>
                     <td className="py-4 px-6">
                       <span className="font-mono text-sm text-gray-600 bg-gray-100 px-2 py-1 rounded">{user.id}</span>
@@ -163,7 +198,6 @@ export default function AdminResellers() {
                         </div>
                       )}
                     </td>
-                    {/* ✅ วันที่สมัคร */}
                     <td className="py-4 px-6">
                       <div className="flex items-center gap-1.5 text-sm text-gray-500">
                         <Calendar className="w-3.5 h-3.5 text-gray-400 shrink-0" />
@@ -196,6 +230,34 @@ export default function AdminResellers() {
               </tbody>
             </table>
           </div>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100">
+              <p className="text-sm text-gray-500">
+                แสดง {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)} จาก {filtered.length} รายการ
+              </p>
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="sm" onClick={() => setPage(p => p - 1)} disabled={page === 1} className="rounded-lg">
+                  <ChevronLeft className="w-4 h-4" />
+                </Button>
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
+                  <Button
+                    key={p}
+                    variant={p === page ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setPage(p)}
+                    className={`rounded-lg w-9 ${p === page ? 'bg-indigo-500 hover:bg-indigo-600 text-white border-indigo-500' : ''}`}
+                  >
+                    {p}
+                  </Button>
+                ))}
+                <Button variant="outline" size="sm" onClick={() => setPage(p => p + 1)} disabled={page === totalPages} className="rounded-lg">
+                  <ChevronRight className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

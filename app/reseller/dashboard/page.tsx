@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useAuth } from '@/lib/auth-context'
 import { formatCurrency, formatDateTime } from '@/lib/mock-data'
+import { useDashboard, useShopOrders, useWallet } from '@/hooks/use-queries'
 import {
   Wallet, Truck, Package, ShoppingCart,
   Link as LinkIcon, ArrowUpRight, Copy, CheckCircle, Sparkles,
@@ -15,56 +16,17 @@ function cn(...classes: (string | undefined | null | false)[]) {
   return classes.filter(Boolean).join(' ')
 }
 
-const API = 'http://localhost:8080/api'
-
 export default function ResellerDashboard() {
   const { user, isLoading: authLoading } = useAuth()
   const [copied, setCopied] = useState(false)
-  const [dashboard, setDashboard] = useState<any>(null)
-  const [recentOrders, setRecentOrders] = useState<any[]>([])
-  const [walletHistory, setWalletHistory] = useState<any[]>([])
-  const [isLoading, setIsLoading] = useState(false)
 
-  const loadData = async (shopId: number) => {
-    setIsLoading(true)
-    try {
-      const [dashRes, ordersRes, walletRes] = await Promise.all([
-        fetch(`${API}/reseller/shops/${shopId}/dashboard`),
-        fetch(`${API}/reseller/shops/${shopId}/orders`),
-        fetch(`${API}/reseller/shops/${shopId}/wallet`),
-      ])
-      const dash = await dashRes.json()
-      const orders = await ordersRes.json()
-      const wallet = await walletRes.json()
+  const { data: dashboard, isLoading: dashLoading } = useDashboard(user?.shopId)
+  const { data: orders } = useShopOrders(user?.shopId)
+  const { data: walletData } = useWallet(user?.shopId)
 
-      setDashboard(dash)
-
-      // ✅ sort ใหม่ขึ้นก่อน แล้วค่อย slice 5
-      const sorted = Array.isArray(orders)
-        ? [...orders].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-        : []
-      setRecentOrders(sorted.slice(0, 5))
-
-      setWalletHistory(wallet?.history ? wallet.history.slice(0, 3) : [])
-    } catch (e) {
-      console.error('❌ dashboard loadData error:', e)
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    if (authLoading) return
-    if (!user?.shopId) return
-    loadData(user.shopId)
-  }, [user?.shopId, authLoading])
-
-  // ✅ Auto-refresh ทุก 30 วินาที (real-time)
-  useEffect(() => {
-    if (!user?.shopId) return
-    const interval = setInterval(() => loadData(user.shopId), 30000)
-    return () => clearInterval(interval)
-  }, [user?.shopId])
+  const isLoading = dashLoading
+  const recentOrders = (orders ?? []).slice(0, 5)
+  const walletHistory = walletData?.history?.slice(0, 3) ?? []
 
   if (authLoading) {
     return (
@@ -76,7 +38,6 @@ export default function ResellerDashboard() {
 
   if (!user) return null
 
-  // ✅ แก้แล้ว: ใช้ localhost:3000 แทน shop.resellerhub.com
   const shopLink = `${window.location.origin}/shop/${user.shopSlug}`
 
   const copyLink = () => {
@@ -224,7 +185,6 @@ export default function ResellerDashboard() {
                   : <><Copy className="w-4 h-4 mr-1.5" />คัดลอก</>
                 }
               </Button>
-              {/* ✅ แก้แล้ว: ใช้ shopLink ที่เป็น localhost แทน */}
               <Button size="sm"
                 className="bg-gradient-to-r from-pink-500 to-purple-500 text-white rounded-xl"
                 onClick={() => window.open(shopLink, '_blank')}>
@@ -260,7 +220,7 @@ export default function ResellerDashboard() {
                   <ShoppingCart className="w-8 h-8 text-gray-400 mx-auto mb-3" />
                   <p className="text-gray-500">ยังไม่มีออเดอร์</p>
                 </div>
-              ) : recentOrders.map((order) => (
+              ) : recentOrders.map((order: any) => (
                 <div key={order.id} className="flex items-center justify-between p-4 bg-gray-50 hover:bg-gray-100 rounded-xl transition-colors">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
@@ -304,7 +264,7 @@ export default function ResellerDashboard() {
                   <Wallet className="w-8 h-8 text-gray-400 mx-auto mb-3" />
                   <p className="text-gray-500">ยังไม่มีธุรกรรม</p>
                 </div>
-              ) : walletHistory.map((txn) => (
+              ) : walletHistory.map((txn: any) => (
                 <div key={txn.id} className="flex items-center justify-between p-4 bg-gray-50 hover:bg-gray-100 rounded-xl transition-colors">
                   <div>
                     <p className="font-semibold text-gray-900 text-sm">กำไรจากออเดอร์ #{txn.orderId}</p>

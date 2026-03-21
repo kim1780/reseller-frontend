@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -13,77 +13,18 @@ import {
 } from '@/components/ui/select'
 import { useAuth } from '@/lib/auth-context'
 import { formatCurrency, formatDateTime } from '@/lib/mock-data'
+import { useShopOrders, useOrderItems, useUpdateOrderStatus } from '@/hooks/use-queries'
 import { Search, ShoppingCart, Eye, Truck, Package, CheckCircle, Clock, XCircle } from 'lucide-react'
-
-const API = 'http://localhost:8080/api'
-
-interface OrderItem {
-  id: number
-  productId: number
-  productName: string
-  productImage: string
-  quantity: number
-  costPrice: number
-  sellingPrice: number
-}
 
 export default function ResellerOrders() {
   const { user, isLoading: authLoading } = useAuth()
-  const [orders, setOrders] = useState<any[]>([])
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [selectedOrder, setSelectedOrder] = useState<any | null>(null)
-  const [orderItems, setOrderItems] = useState<OrderItem[]>([])
-  const [itemsLoading, setItemsLoading] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
-  const [updatingId, setUpdatingId] = useState<number | null>(null)
 
-  const loadOrders = async (shopId: number) => {
-    setIsLoading(true)
-    try {
-      const res = await fetch(`${API}/reseller/shops/${shopId}/orders`)
-      const data = await res.json()
-      const sorted = Array.isArray(data)
-        ? [...data].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-        : []
-      setOrders(sorted)
-    } catch (e) {
-      console.error('❌ loadOrders error:', e)
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  // ✅ ดึงรายการสินค้าในออเดอร์
-  const loadOrderItems = async (orderId: number) => {
-    setItemsLoading(true)
-    try {
-      const res = await fetch(`${API}/admin/orders/${orderId}/items`)
-      if (res.ok) setOrderItems(await res.json())
-      else setOrderItems([])
-    } catch {
-      setOrderItems([])
-    } finally {
-      setItemsLoading(false)
-    }
-  }
-
-  const openOrderDetail = (order: any) => {
-    setSelectedOrder(order)
-    loadOrderItems(order.id)
-  }
-
-  useEffect(() => {
-    if (authLoading) return
-    if (!user?.shopId) return
-    loadOrders(user.shopId)
-  }, [user?.shopId, authLoading])
-
-  useEffect(() => {
-    if (!user?.shopId) return
-    const interval = setInterval(() => loadOrders(user.shopId), 30000)
-    return () => clearInterval(interval)
-  }, [user?.shopId])
+  const { data: orders = [], isLoading } = useShopOrders(user?.shopId)
+  const { data: orderItems = [], isLoading: itemsLoading } = useOrderItems(selectedOrder?.id ?? null)
+  const updateStatusMutation = useUpdateOrderStatus()
 
   if (authLoading) {
     return (
@@ -97,28 +38,15 @@ export default function ResellerOrders() {
 
   const handleUpdateStatus = async (orderId: number, newStatus: string) => {
     if (!user.shopId) return
-    setUpdatingId(orderId)
     try {
-      const res = await fetch(`${API}/reseller/shops/${user.shopId}/orders/${orderId}/status`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: newStatus }),
-      })
-      if (res.ok) {
-        await loadOrders(user.shopId)
-        setSelectedOrder(null)
-        setOrderItems([])
-      } else {
-        alert(await res.text())
-      }
+      await updateStatusMutation.mutateAsync({ shopId: user.shopId, orderId, status: newStatus })
+      setSelectedOrder(null)
     } catch {
       alert('เชื่อมต่อ Server ไม่ได้')
-    } finally {
-      setUpdatingId(null)
     }
   }
 
-  const filteredOrders = orders.filter(o => {
+  const filteredOrders = orders.filter((o: any) => {
     const matchSearch = o.orderNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       o.customerName?.toLowerCase().includes(searchTerm.toLowerCase())
     const matchStatus = statusFilter === 'all' || o.status === statusFilter
@@ -142,11 +70,11 @@ export default function ResellerOrders() {
   }
 
   const totalOrders = orders.length
-  const pendingOrders = orders.filter(o => o.status !== 'จัดส่งแล้ว' && o.status !== 'completed' && o.status !== 'cancelled').length
-  const deliveredOrders = orders.filter(o => o.status === 'จัดส่งแล้ว' || o.status === 'completed').length
+  const pendingOrders = orders.filter((o: any) => o.status !== 'จัดส่งแล้ว' && o.status !== 'completed' && o.status !== 'cancelled').length
+  const deliveredOrders = orders.filter((o: any) => o.status === 'จัดส่งแล้ว' || o.status === 'completed').length
   const totalProfit = orders
-    .filter(o => o.status === 'จัดส่งแล้ว' || o.status === 'completed')
-    .reduce((sum, o) => sum + (o.resellerProfit ?? 0), 0)
+    .filter((o: any) => o.status === 'จัดส่งแล้ว' || o.status === 'completed')
+    .reduce((sum: number, o: any) => sum + (o.resellerProfit ?? 0), 0)
 
   return (
     <div className="space-y-6">
@@ -230,7 +158,7 @@ export default function ResellerOrders() {
             </div>
           ) : (
             <div className="space-y-3">
-              {filteredOrders.map((order) => (
+              {filteredOrders.map((order: any) => (
                 <div key={order.id}
                   className="flex items-center justify-between p-4 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors">
                   <div className="flex-1 min-w-0">
@@ -244,7 +172,7 @@ export default function ResellerOrders() {
                   <div className="text-right ml-4">
                     <p className="font-bold text-gray-900">{formatCurrency(order.totalAmount)}</p>
                     <p className="text-sm text-green-600">+{formatCurrency(order.resellerProfit)}</p>
-                    <Button variant="ghost" size="sm" onClick={() => openOrderDetail(order)}
+                    <Button variant="ghost" size="sm" onClick={() => setSelectedOrder(order)}
                       className="mt-1 text-pink-600 hover:bg-pink-50">
                       <Eye className="w-4 h-4 mr-1" />ดูรายละเอียด
                     </Button>
@@ -256,8 +184,8 @@ export default function ResellerOrders() {
         </CardContent>
       </Card>
 
-      {/* ✅ Order Detail Dialog — พร้อมรายการสินค้า */}
-      <Dialog open={!!selectedOrder} onOpenChange={() => { setSelectedOrder(null); setOrderItems([]) }}>
+      {/* Order Detail Dialog */}
+      <Dialog open={!!selectedOrder} onOpenChange={() => setSelectedOrder(null)}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>รายละเอียดออเดอร์ {selectedOrder?.orderNumber}</DialogTitle>
@@ -278,7 +206,7 @@ export default function ResellerOrders() {
                 <p className="text-sm text-gray-600">{selectedOrder.customerAddress}</p>
               </div>
 
-              {/* ✅ รายการสินค้า */}
+              {/* รายการสินค้า */}
               <div>
                 <p className="text-sm text-gray-500 mb-2 flex items-center gap-1">
                   <Package className="w-4 h-4" /> รายการสินค้า
@@ -292,7 +220,7 @@ export default function ResellerOrders() {
                   <p className="text-sm text-gray-400 py-2 text-center">ไม่พบรายการสินค้า</p>
                 ) : (
                   <div className="space-y-2">
-                    {orderItems.map((item) => (
+                    {orderItems.map((item: any) => (
                       <div key={item.id} className="flex items-center gap-3 p-3 bg-pink-50 rounded-lg">
                         {item.productImage ? (
                           <img src={item.productImage} alt={item.productName}
@@ -342,11 +270,11 @@ export default function ResellerOrders() {
                 <div className="flex gap-2 pt-2 border-t">
                   <Button
                     onClick={() => handleUpdateStatus(selectedOrder.id, 'จัดส่งแล้ว')}
-                    disabled={updatingId === selectedOrder.id}
+                    disabled={updateStatusMutation.isPending}
                     className="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white"
                   >
                     <CheckCircle className="w-4 h-4 mr-1" />
-                    {updatingId === selectedOrder.id ? 'กำลังอัปเดต...' : 'ยืนยันจัดส่งแล้ว (โอนกำไรเข้า Wallet)'}
+                    {updateStatusMutation.isPending ? 'กำลังอัปเดต...' : 'ยืนยันจัดส่งแล้ว (โอนกำไรเข้า Wallet)'}
                   </Button>
                 </div>
               )}

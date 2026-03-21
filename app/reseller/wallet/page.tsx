@@ -1,34 +1,22 @@
 'use client'
 
-import { useEffect, useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useAuth } from '@/lib/auth-context'
 import { formatCurrency, formatDateTime } from '@/lib/mock-data'
-import { Wallet, ShoppingCart, TrendingUp, ArrowUpRight, History, Info, Sparkles } from 'lucide-react'
-
-const API = 'http://localhost:8080/api'
+import { useWallet } from '@/hooks/use-queries'
+import { Wallet, TrendingUp, ArrowUpRight, History, Info, Sparkles } from 'lucide-react'
 
 export default function ResellerWallet() {
   const { user } = useAuth()
-  const [walletData, setWalletData] = useState<{ totalBalance: number; history: any[] } | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-
-  useEffect(() => {
-    if (!user?.shopId) return
-    fetch(`${API}/reseller/shops/${user.shopId}/wallet`)
-      .then(r => r.json())
-      .then(data => setWalletData(data))
-      .catch(console.error)
-      .finally(() => setIsLoading(false))
-  }, [user?.shopId])
+  const { data: walletData, isLoading } = useWallet(user?.shopId)
 
   if (!user) return null
 
   const totalBalance = walletData?.totalBalance ?? 0
   const history = walletData?.history ?? []
   const totalTransactions = history.length
-  const avgProfit = totalTransactions > 0 ? history.reduce((s, t) => s + (t.amount ?? 0), 0) / totalTransactions : 0
+  const avgProfit = totalTransactions > 0 ? history.reduce((s: number, t: any) => s + (t.amount ?? 0), 0) / totalTransactions : 0
 
   return (
     <div className="space-y-8">
@@ -125,7 +113,7 @@ export default function ResellerWallet() {
             </div>
           ) : (
             <div className="space-y-4">
-              {history.map((txn) => (
+              {history.map((txn: any) => (
                 <div key={txn.id} className="flex items-center justify-between p-4 bg-gray-50 hover:bg-pink-50/50 rounded-xl transition-colors">
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center">

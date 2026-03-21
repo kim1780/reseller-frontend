@@ -1,7 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -11,52 +10,20 @@ import {
 } from '@/components/ui/dialog'
 import { useAuth } from '@/lib/auth-context'
 import { formatCurrency } from '@/lib/mock-data'
+import { useCentralProducts, useShopProducts, useAddProductToShop, useUpdateProductPrice } from '@/hooks/use-queries'
 import { Search, Package, Plus, TrendingUp, RefreshCw, Pencil, CheckCircle } from 'lucide-react'
-
-const API = 'http://localhost:8080/api'
 
 export default function ResellerProducts() {
   const { user, isLoading: authLoading } = useAuth()
-  const router = useRouter()
   const [searchTerm, setSearchTerm] = useState('')
-  const [allProducts, setAllProducts] = useState<any[]>([])
-  // ✅ เก็บทั้ง productId และ shopProductId เพื่อใช้แก้ไขราคา
-  const [myShopProducts, setMyShopProducts] = useState<any[]>([])
   const [selectedProduct, setSelectedProduct] = useState<any | null>(null)
-  const [editMode, setEditMode] = useState(false) // ✅ แยก mode เพิ่ม vs แก้ไข
+  const [editMode, setEditMode] = useState(false)
   const [sellingPrice, setSellingPrice] = useState(0)
-  const [isLoading, setIsLoading] = useState(false)
-  const [isAdding, setIsAdding] = useState(false)
-  const [loadError, setLoadError] = useState('')
 
-  const loadData = async (shopId: number) => {
-    setIsLoading(true)
-    setLoadError('')
-    try {
-      const [centralRes, shopRes] = await Promise.all([
-        fetch(`${API}/reseller/products`),
-        fetch(`${API}/reseller/shops/${shopId}/products`),
-      ])
-      if (!centralRes.ok) throw new Error(`ดึงสินค้ากลางไม่ได้: ${centralRes.status}`)
-      if (!shopRes.ok) throw new Error(`ดึงสินค้าในร้านไม่ได้: ${shopRes.status}`)
-
-      const central = await centralRes.json()
-      const shop = await shopRes.json()
-
-      setAllProducts(Array.isArray(central) ? central : [])
-      setMyShopProducts(Array.isArray(shop) ? shop : [])
-    } catch (e: any) {
-      setLoadError(e.message || 'เชื่อมต่อ Server ไม่ได้')
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    if (authLoading) return
-    if (!user?.shopId) return
-    loadData(user.shopId)
-  }, [user?.shopId, authLoading])
+  const { data: allProducts = [], isLoading, error: loadError, refetch } = useCentralProducts()
+  const { data: myShopProducts = [] } = useShopProducts(user?.shopId)
+  const addMutation = useAddProductToShop()
+  const updatePriceMutation = useUpdateProductPrice()
 
   if (authLoading) return (
     <div className="flex items-center justify-center py-20">
@@ -66,66 +33,40 @@ export default function ResellerProducts() {
 
   if (!user) return null
 
-  // ✅ แสดงสินค้าทุกตัว ไม่ซ่อน — แค่ filter search
-  const filteredProducts = allProducts.filter(p =>
+  const filteredProducts = allProducts.filter((p: any) =>
     p.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     p.category?.toLowerCase().includes(searchTerm.toLowerCase())
   )
 
-  // ✅ helper: เช็คว่าสินค้านี้อยู่ในร้านแล้วหรือยัง
   const getMyShopProduct = (productId: number) =>
     myShopProducts.find((sp: any) => sp.productId === productId)
 
-  // เพิ่มสินค้าใหม่
   const handleAddToShop = async () => {
     if (!selectedProduct || sellingPrice < selectedProduct.minPrice || !user.shopId) return
-    setIsAdding(true)
     try {
-      const res = await fetch(`${API}/reseller/shops/${user.shopId}/products`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ productId: selectedProduct.id, sellingPrice }),
-      })
-      if (res.ok) {
-        setSelectedProduct(null)
-        setSellingPrice(0)
-        await loadData(user.shopId)
-      } else {
-        alert(await res.text())
-      }
-    } catch {
-      alert('เชื่อมต่อ Server ไม่ได้')
-    } finally {
-      setIsAdding(false)
+      await addMutation.mutateAsync({ shopId: user.shopId, productId: selectedProduct.id, sellingPrice })
+      setSelectedProduct(null)
+      setSellingPrice(0)
+    } catch (e: any) {
+      alert(e.message || 'เชื่อมต่อ Server ไม่ได้')
     }
   }
 
-  // ✅ แก้ไขราคาสินค้าที่มีในร้านแล้ว
   const handleUpdatePrice = async () => {
     if (!selectedProduct || sellingPrice < selectedProduct.minPrice || !user.shopId) return
     const shopProduct = getMyShopProduct(selectedProduct.id)
     if (!shopProduct) return
-    setIsAdding(true)
     try {
-      const res = await fetch(`${API}/reseller/shops/${user.shopId}/products/${shopProduct.shopProductId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sellingPrice }),
-      })
-      if (res.ok) {
-        setSelectedProduct(null)
-        setSellingPrice(0)
-        setEditMode(false)
-        await loadData(user.shopId)
-      } else {
-        alert(await res.text())
-      }
-    } catch {
-      alert('เชื่อมต่อ Server ไม่ได้')
-    } finally {
-      setIsAdding(false)
+      await updatePriceMutation.mutateAsync({ shopId: user.shopId, shopProductId: shopProduct.shopProductId, sellingPrice })
+      setSelectedProduct(null)
+      setSellingPrice(0)
+      setEditMode(false)
+    } catch (e: any) {
+      alert(e.message || 'เชื่อมต่อ Server ไม่ได้')
     }
   }
+
+  const isSaving = addMutation.isPending || updatePriceMutation.isPending
 
   return (
     <div className="space-y-6">
@@ -145,8 +86,8 @@ export default function ResellerProducts() {
 
       {loadError && (
         <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-center justify-between">
-          <p className="text-red-600 text-sm">❌ {loadError}</p>
-          <Button variant="outline" size="sm" onClick={() => user.shopId && loadData(user.shopId)}>
+          <p className="text-red-600 text-sm">❌ {(loadError as Error).message}</p>
+          <Button variant="outline" size="sm" onClick={() => refetch()}>
             <RefreshCw className="w-4 h-4 mr-1" />ลองใหม่
           </Button>
         </div>
@@ -159,7 +100,7 @@ export default function ResellerProducts() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredProducts.map((product) => {
+          {filteredProducts.map((product: any) => {
             const inMyShop = getMyShopProduct(product.id)
             const isOutOfStock = !product.stock || product.stock <= 0
             const potentialProfit = (product.suggestedPrice ?? product.minPrice ?? 0) - (product.costPrice ?? 0)
@@ -171,14 +112,12 @@ export default function ResellerProducts() {
                     ? <img src={product.imageUrl} alt={product.name} className="h-full w-full object-cover" />
                     : <Package className="w-16 h-16 text-gray-300" />}
 
-                  {/* ✅ Badge สินค้าหมด */}
                   {isOutOfStock && (
                     <div className="absolute top-2 left-2 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-full">
                       สินค้าหมด
                     </div>
                   )}
 
-                  {/* ✅ Badge เพิ่มแล้ว */}
                   {inMyShop && !isOutOfStock && (
                     <div className="absolute top-2 left-2 bg-emerald-500 text-white text-xs font-bold px-2 py-1 rounded-full flex items-center gap-1">
                       <CheckCircle className="w-3 h-3" /> อยู่ในร้านแล้ว
@@ -218,14 +157,11 @@ export default function ResellerProducts() {
                     <span>ราคาขั้นต่ำ: {formatCurrency(product.minPrice)}</span>
                   </div>
 
-                  {/* ✅ ปุ่มเปลี่ยนตาม state */}
                   {isOutOfStock ? (
-                    // สินค้าหมด — กดไม่ได้
                     <Button disabled className="w-full bg-gray-200 text-gray-400 cursor-not-allowed">
                       สินค้าหมด
                     </Button>
                   ) : inMyShop ? (
-                    // อยู่ในร้านแล้ว — แสดงปุ่มแก้ไขราคา
                     <Button
                       onClick={() => {
                         setSelectedProduct(product)
@@ -238,7 +174,6 @@ export default function ResellerProducts() {
                       <Pencil className="w-4 h-4 mr-1" />แก้ไขราคา
                     </Button>
                   ) : (
-                    // ยังไม่ได้เพิ่ม — ปุ่มเพิ่มเข้าร้าน
                     <Button
                       onClick={() => {
                         setSelectedProduct(product)
@@ -308,10 +243,10 @@ export default function ResellerProducts() {
                 <Button variant="outline" onClick={() => { setSelectedProduct(null); setEditMode(false) }} className="flex-1">ยกเลิก</Button>
                 <Button
                   onClick={editMode ? handleUpdatePrice : handleAddToShop}
-                  disabled={sellingPrice < selectedProduct.minPrice || isAdding}
+                  disabled={sellingPrice < selectedProduct.minPrice || isSaving}
                   className="flex-1 bg-pink-500 hover:bg-pink-600 text-white"
                 >
-                  {isAdding
+                  {isSaving
                     ? <span className="flex items-center gap-2"><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />กำลังบันทึก...</span>
                     : editMode ? 'บันทึกราคาใหม่' : 'เพิ่มเข้าร้าน'}
                 </Button>

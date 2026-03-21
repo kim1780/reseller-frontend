@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -10,42 +10,22 @@ import {
 } from '@/components/ui/dialog'
 import { useAuth } from '@/lib/auth-context'
 import { formatCurrency } from '@/lib/mock-data'
+import { useShopProducts, useUpdateProductPrice, useDeleteShopProduct } from '@/hooks/use-queries'
 import { Store, Package, Pencil, Trash2, Link as LinkIcon, TrendingUp, Copy, ArrowUpRight } from 'lucide-react'
 
-const API = 'http://localhost:8080/api'
-
 export default function ResellerMyShop() {
-  const { user, isLoading: authLoading } = useAuth()  // ✅ ดึง authLoading มาด้วย
-  const [shopProducts, setShopProducts] = useState<any[]>([])
+  const { user, isLoading: authLoading } = useAuth()
   const [editingProduct, setEditingProduct] = useState<any | null>(null)
   const [newPrice, setNewPrice] = useState(0)
   const [copied, setCopied] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
-  const [isSaving, setIsSaving] = useState(false)
+
+  const { data: shopProducts = [], isLoading } = useShopProducts(user?.shopId)
+  const updatePriceMutation = useUpdateProductPrice()
+  const deleteMutation = useDeleteShopProduct()
 
   const shopLink = typeof window !== 'undefined'
-  ? `${window.location.origin}/shop/${user?.shopSlug}`
-  : `/shop/${user?.shopSlug}`
-
-  const loadProducts = async (shopId: number) => {
-    setIsLoading(true)
-    try {
-      const res = await fetch(`${API}/reseller/shops/${shopId}/products`)
-      const data = await res.json()
-      setShopProducts(Array.isArray(data) ? data : [])
-    } catch (e) {
-      console.error('❌ loadProducts error:', e)
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  // ✅ แก้แล้ว: รอ authLoading เสร็จก่อน แล้วค่อยยิง API เมื่อ shopId พร้อม
-  useEffect(() => {
-    if (authLoading) return
-    if (!user?.shopId) return
-    loadProducts(user.shopId)
-  }, [user?.shopId, authLoading])
+    ? `${window.location.origin}/shop/${user?.shopSlug}`
+    : `/shop/${user?.shopSlug}`
 
   if (authLoading) {
     return (
@@ -57,7 +37,7 @@ export default function ResellerMyShop() {
 
   if (!user) return null
 
-  const totalPotentialProfit = shopProducts.reduce((sum, sp) => {
+  const totalPotentialProfit = shopProducts.reduce((sum: number, sp: any) => {
     return sum + (sp.sellingPrice - sp.costPrice) * sp.stock
   }, 0)
 
@@ -69,36 +49,20 @@ export default function ResellerMyShop() {
 
   const handleUpdatePrice = async () => {
     if (!editingProduct || newPrice <= 0 || !user.shopId) return
-    setIsSaving(true)
     try {
-      const res = await fetch(`${API}/reseller/shops/${user.shopId}/products/${editingProduct.shopProductId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sellingPrice: newPrice }),
-      })
-      if (res.ok) {
-        await loadProducts(user.shopId)
-        setEditingProduct(null)
-      } else {
-        alert(await res.text())
-      }
-    } catch (e) {
-      alert('เชื่อมต่อ Server ไม่ได้')
-    } finally {
-      setIsSaving(false)
+      await updatePriceMutation.mutateAsync({ shopId: user.shopId, shopProductId: editingProduct.shopProductId, sellingPrice: newPrice })
+      setEditingProduct(null)
+    } catch (e: any) {
+      alert(e.message || 'เชื่อมต่อ Server ไม่ได้')
     }
   }
 
   const handleDelete = async (shopProductId: number) => {
     if (!confirm('ต้องการลบสินค้านี้ออกจากร้านหรือไม่?') || !user.shopId) return
     try {
-      const res = await fetch(`${API}/reseller/shops/${user.shopId}/products/${shopProductId}`, {
-        method: 'DELETE',
-      })
-      if (res.ok) await loadProducts(user.shopId)
-      else alert(await res.text())
-    } catch (e) {
-      alert('เชื่อมต่อ Server ไม่ได้')
+      await deleteMutation.mutateAsync({ shopId: user.shopId, shopProductId })
+    } catch (e: any) {
+      alert(e.message || 'เชื่อมต่อ Server ไม่ได้')
     }
   }
 
@@ -185,30 +149,29 @@ export default function ResellerMyShop() {
                   </tr>
                 </thead>
                 <tbody>
-                  {shopProducts.map((sp) => {
+                  {shopProducts.map((sp: any) => {
                     const profit = sp.sellingPrice - sp.costPrice
                     return (
                       <tr key={sp.shopProductId} className="border-b border-gray-100 hover:bg-gray-50">
                         <td className="py-3 px-4">
-    <div className="flex items-center gap-3">
-      {/* 👉 ให้มันเช็คว่ามี imageUrl มั้ย ถ้ามีโชว์รูป ถ้าไม่มีค่อยโชว์กล่อง! */}
-      {sp.imageUrl ? (
-        <img 
-          src={sp.imageUrl} 
-          alt={sp.productName} 
-          className="w-12 h-12 rounded-lg object-cover shadow-sm border border-gray-100" 
-        />
-      ) : (
-        <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center">
-          <Package className="w-6 h-6 text-gray-400" />
-        </div>
-      )}
-      <div>
-        <p className="font-medium text-gray-900">{sp.productName}</p>
-        <p className="text-xs text-gray-500">{sp.category}</p>
-      </div>
-    </div>
-  </td>
+                          <div className="flex items-center gap-3">
+                            {sp.imageUrl ? (
+                              <img
+                                src={sp.imageUrl}
+                                alt={sp.productName}
+                                className="w-12 h-12 rounded-lg object-cover shadow-sm border border-gray-100"
+                              />
+                            ) : (
+                              <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center">
+                                <Package className="w-6 h-6 text-gray-400" />
+                              </div>
+                            )}
+                            <div>
+                              <p className="font-medium text-gray-900">{sp.productName}</p>
+                              <p className="text-xs text-gray-500">{sp.category}</p>
+                            </div>
+                          </div>
+                        </td>
                         <td className="py-3 px-4 text-right text-gray-600">{formatCurrency(sp.costPrice)}</td>
                         <td className="py-3 px-4 text-right">
                           <span className="font-bold text-pink-600">{formatCurrency(sp.sellingPrice)}</span>
@@ -282,9 +245,9 @@ export default function ResellerMyShop() {
               <div className="flex gap-2 pt-2">
                 <Button variant="outline" onClick={() => setEditingProduct(null)} className="flex-1">ยกเลิก</Button>
                 <Button onClick={handleUpdatePrice}
-                  disabled={newPrice < editingProduct.minPrice || isSaving}
+                  disabled={newPrice < editingProduct.minPrice || updatePriceMutation.isPending}
                   className="flex-1 bg-pink-500 hover:bg-pink-600 text-white">
-                  {isSaving ? 'กำลังบันทึก...' : 'บันทึก'}
+                  {updatePriceMutation.isPending ? 'กำลังบันทึก...' : 'บันทึก'}
                 </Button>
               </div>
             </div>

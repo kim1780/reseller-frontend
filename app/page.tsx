@@ -8,6 +8,7 @@ import {
   Store, Mail, Lock, ArrowRight, Shield, Users,
   Sparkles, Wallet, ShoppingBag, Zap,
 } from 'lucide-react'
+import { useAdminDashboard } from '@/hooks/use-queries'
 
 const API = 'http://localhost:8080/api'
 
@@ -18,50 +19,26 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [showNotification, setShowNotification] = useState(false)
 
-  const [stats, setStats] = useState({ totalResellers: 0, totalOrders: 0, totalSales: 0 })
-  const [latestOrder, setLatestOrder] = useState<{
-    customerName: string; totalAmount: number; resellerProfit: number; orderNumber: string
-  } | null>(null)
+  const { data } = useAdminDashboard()
+
+  const stats = {
+    totalResellers: data?.stats?.totalResellers ?? 0,
+    totalOrders: data?.stats?.totalOrders ?? 0,
+    totalSales: Number(data?.stats?.totalSales ?? 0),
+  }
+
+  const latestOrder = data?.orders?.[0] ? {
+    customerName: data.orders[0].customerName || 'ลูกค้า',
+    totalAmount: Number(data.orders[0].totalAmount ?? 0),
+    resellerProfit: Number(data.orders[0].resellerProfit ?? 0),
+    orderNumber: data.orders[0].orderNumber || '',
+  } : null
 
   const router = useRouter()
 
   useEffect(() => {
     const timer = setTimeout(() => setShowNotification(true), 1000)
     return () => clearTimeout(timer)
-  }, [])
-
-  useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        const [dashRes, ordersRes] = await Promise.all([
-          fetch(`${API}/admin/dashboard/stats`),
-          fetch(`${API}/admin/orders/all`),
-        ])
-        if (dashRes.ok) {
-          const dash = await dashRes.json()
-          setStats({
-            totalResellers: dash.totalResellers ?? 0,
-            totalOrders: dash.totalOrders ?? 0,
-            totalSales: Number(dash.totalSales ?? 0),
-          })
-        }
-        if (ordersRes.ok) {
-          const orders = await ordersRes.json()
-          if (Array.isArray(orders) && orders.length > 0) {
-            const o = orders[0]
-            setLatestOrder({
-              customerName: o.customerName || 'ลูกค้า',
-              totalAmount: Number(o.totalAmount ?? 0),
-              resellerProfit: Number(o.resellerProfit ?? 0),
-              orderNumber: o.orderNumber || '',
-            })
-          }
-        }
-      } catch {
-        // ใช้ค่า default เงียบๆ ถ้า backend ไม่พร้อม
-      }
-    }
-    fetchStats()
   }, [])
 
   const fmt = (n: number) =>
@@ -73,8 +50,6 @@ export default function LoginPage() {
     return `฿${n}`
   }
 
-  // ✅ แก้แล้ว: ใช้ window.location.href แทน router.push
-  // เพื่อให้ auth-context อ่าน localStorage ใหม่สมบูรณ์
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
@@ -87,12 +62,7 @@ export default function LoginPage() {
       })
       if (res.ok) {
         const user = await res.json()
-
-        // บันทึก user ลง localStorage ก่อน
         localStorage.setItem('currentUser', JSON.stringify(user))
-
-        // ✅ ใช้ window.location.href — force reload หน้าใหม่
-        // ทำให้ auth-context อ่าน localStorage ได้สมบูรณ์ ไม่ต้องรีหลายรอบ
         const role = user.role?.toLowerCase() ?? ''
         if (role === 'admin') {
           window.location.href = '/admin/dashboard'
@@ -126,31 +96,31 @@ export default function LoginPage() {
         <div className="absolute bottom-32 right-16 w-96 h-96 bg-pink-200/40 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
         <div className="absolute top-1/2 left-1/3 w-48 h-48 bg-purple-200/30 rounded-full blur-2xl animate-pulse" style={{ animationDelay: '2s' }} />
 
-        <div className="relative z-10">
-          <div className="flex items-center gap-3 mb-2">
+        <div className="relative z-10 text-center">
+          <div className="flex items-center justify-center gap-3 mb-2">
             <div className="w-14 h-14 bg-gradient-to-br from-sky-400 via-pink-400 to-purple-400 rounded-2xl flex items-center justify-center shadow-lg shadow-pink-200/50">
               <Store className="w-8 h-8 text-white" />
             </div>
             <span className="text-2xl font-bold bg-gradient-to-r from-sky-600 via-pink-500 to-purple-500 bg-clip-text text-transparent">ResellerHub</span>
           </div>
-          <p className="text-sky-600/80 text-sm font-medium flex items-center gap-1">
+          <p className="text-sky-600/80 text-sm font-medium flex items-center justify-center gap-1">
             <Sparkles className="w-4 h-4" /> ระบบตัวแทนจำหน่ายออนไลน์
           </p>
         </div>
 
         <div className="relative z-10 space-y-8">
-          <div className="space-y-4">
+          <div className="space-y-4 text-center">
             <h1 className="text-5xl font-bold text-gray-800 leading-tight">
               ขายได้ทุกที่<br />
               <span className="bg-gradient-to-r from-sky-500 via-pink-500 to-purple-500 bg-clip-text text-transparent">กำไรทุกออเดอร์</span>
             </h1>
-            <p className="text-gray-600 text-lg max-w-md leading-relaxed">
+            <p className="text-gray-600 text-lg max-w-md leading-relaxed mx-auto">
               เปิดร้านออนไลน์ส่วนตัวฟรี · เลือกสินค้า · ตั้งราคาเอง<br />
               รับกำไรทันทีทุกครั้งที่มีการสั่งซื้อ
             </p>
           </div>
 
-          <div className="space-y-4 max-w-sm">
+          <div className="space-y-4 max-w-sm mx-auto">
             <div className={`transform transition-all duration-500 ${showNotification ? 'translate-x-0 opacity-100' : '-translate-x-10 opacity-0'}`}>
               <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-4 shadow-xl shadow-pink-100/50 border border-white/50">
                 <div className="flex items-start gap-3">
@@ -211,7 +181,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <div className="relative z-10 flex gap-8">
+        <div className="relative z-10 flex gap-8 justify-center">
           <div className="text-center">
             <p className="text-3xl font-bold text-sky-600">{stats.totalResellers}+</p>
             <p className="text-gray-500 text-sm">ตัวแทน</p>
@@ -246,22 +216,6 @@ export default function LoginPage() {
               <p className="text-gray-500 mb-6">เข้าสู่ระบบเพื่อจัดการร้านของคุณ</p>
             </div>
 
-            <div className="bg-gradient-to-r from-sky-50 to-pink-50 rounded-2xl p-4 mb-6 border border-sky-100/50">
-              <p className="text-sm font-medium text-gray-700 mb-3 flex items-center gap-2">
-                <Zap className="w-4 h-4 text-amber-500" /> บัญชีทดสอบ (อิงจาก Database)
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="outline" size="sm" onClick={() => fillTestAccount('admin')} className="bg-white hover:bg-sky-50 border-sky-200 text-sky-700 rounded-xl">
-                  <Shield className="w-3.5 h-3.5 mr-1.5" />Admin
-                </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => fillTestAccount('reseller1')} className="bg-white hover:bg-pink-50 border-pink-200 text-pink-700 rounded-xl">
-                  <Users className="w-3.5 h-3.5 mr-1.5" />Reseller 1
-                </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => fillTestAccount('reseller2')} className="bg-white hover:bg-pink-50 border-pink-200 text-pink-700 rounded-xl">
-                  <Users className="w-3.5 h-3.5 mr-1.5" />Reseller 2
-                </Button>
-              </div>
-            </div>
 
             <form onSubmit={handleSubmit} className="space-y-5">
               <div className="space-y-2">
